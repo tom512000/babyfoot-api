@@ -44,15 +44,15 @@ class Player
     /**
      * @var Collection<int, GameMatch>
      */
-    #[ORM\ManyToMany(targetEntity: GameMatch::class, mappedBy: 'loosers')]
-    private Collection $looseGameMatches;
+    #[ORM\ManyToMany(targetEntity: GameMatch::class, mappedBy: 'losers')]
+    private Collection $loseGameMatches;
 
     public function __construct()
     {
         $this->id = Uuid::v4();
         $this->createdDate = new DateTime();
         $this->winGameMatches = new ArrayCollection();
-        $this->looseGameMatches = new ArrayCollection();
+        $this->loseGameMatches = new ArrayCollection();
     }
 
     public function getId(): ?Uuid
@@ -166,25 +166,25 @@ class Player
     /**
      * @return Collection<int, GameMatch>
      */
-    public function getLooseGameMatches(): Collection
+    public function getloseGameMatches(): Collection
     {
-        return $this->looseGameMatches;
+        return $this->loseGameMatches;
     }
 
-    public function addLooseGameMatch(GameMatch $looseGameMatch): static
+    public function addloseGameMatch(GameMatch $loseGameMatch): static
     {
-        if (!$this->looseGameMatches->contains($looseGameMatch)) {
-            $this->looseGameMatches->add($looseGameMatch);
-            $looseGameMatch->addLooser($this);
+        if (!$this->loseGameMatches->contains($loseGameMatch)) {
+            $this->loseGameMatches->add($loseGameMatch);
+            $loseGameMatch->addloser($this);
         }
 
         return $this;
     }
 
-    public function removeLooseGameMatch(GameMatch $looseGameMatch): static
+    public function removeloseGameMatch(GameMatch $loseGameMatch): static
     {
-        if ($this->looseGameMatches->removeElement($looseGameMatch)) {
-            $looseGameMatch->removeLooser($this);
+        if ($this->loseGameMatches->removeElement($loseGameMatch)) {
+            $loseGameMatch->removeloser($this);
         }
 
         return $this;

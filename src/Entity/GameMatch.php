@@ -26,14 +26,14 @@ class GameMatch
     /**
      * @var Collection<int, Player>
      */
-    #[ORM\ManyToMany(targetEntity: Player::class, inversedBy: 'looseGameMatches')]
-    private Collection $loosers;
+    #[ORM\ManyToMany(targetEntity: Player::class, inversedBy: 'loseGameMatches')]
+    private Collection $losers;
 
     #[ORM\Column]
     private ?int $scoreWinners = null;
 
     #[ORM\Column]
-    private ?int $scoreLoosers = null;
+    private ?int $scorelosers = null;
 
     #[ORM\Column(nullable: true)]
     private ?DateTime $playedDate = null;
@@ -42,7 +42,7 @@ class GameMatch
     {
         $this->id = Uuid::v4();
         $this->winners = new ArrayCollection();
-        $this->loosers = new ArrayCollection();
+        $this->losers = new ArrayCollection();
     }
 
     public function getId(): ?Uuid
@@ -84,23 +84,23 @@ class GameMatch
     /**
      * @return Collection<int, Player>
      */
-    public function getLoosers(): Collection
+    public function getlosers(): Collection
     {
-        return $this->loosers;
+        return $this->losers;
     }
 
-    public function addLooser(Player $looser): static
+    public function addloser(Player $loser): static
     {
-        if (!$this->loosers->contains($looser)) {
-            $this->loosers->add($looser);
+        if (!$this->losers->contains($loser)) {
+            $this->losers->add($loser);
         }
 
         return $this;
     }
 
-    public function removeLooser(Player $looser): static
+    public function removeloser(Player $loser): static
     {
-        $this->loosers->removeElement($looser);
+        $this->losers->removeElement($loser);
 
         return $this;
     }
@@ -117,14 +117,14 @@ class GameMatch
         return $this;
     }
 
-    public function getScoreLoosers(): ?int
+    public function getScorelosers(): ?int
     {
-        return $this->scoreLoosers;
+        return $this->scorelosers;
     }
 
-    public function setScoreLoosers(int $scoreLoosers): static
+    public function setScorelosers(int $scorelosers): static
     {
-        $this->scoreLoosers = $scoreLoosers;
+        $this->scorelosers = $scorelosers;
 
         return $this;
     }
