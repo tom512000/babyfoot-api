@@ -25,6 +25,9 @@ class File
     #[ORM\Column]
     private ?DateTime $createdDate;
 
+    #[ORM\OneToOne(mappedBy: 'avatar', cascade: ['persist', 'remove'])]
+    private ?Player $player = null;
+
     public function __construct()
     {
         $this->id = Uuid::v4();
@@ -68,6 +71,28 @@ class File
     public function setCreatedDate(DateTime $createdDate): static
     {
         $this->createdDate = $createdDate;
+
+        return $this;
+    }
+
+    public function getPlayer(): ?Player
+    {
+        return $this->player;
+    }
+
+    public function setPlayer(?Player $player): static
+    {
+        // unset the owning side of the relation if necessary
+        if ($player === null && $this->player !== null) {
+            $this->player->setAvatar(null);
+        }
+
+        // set the owning side of the relation if necessary
+        if ($player !== null && $player->getAvatar() !== $this) {
+            $player->setAvatar($this);
+        }
+
+        $this->player = $player;
 
         return $this;
     }
