@@ -17,48 +17,64 @@ class GameMatchMode
     #[ORM\Column(type: 'uuid', unique: true)]
     #[Groups([
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private ?Uuid $id;
 
     #[ORM\Column(length: 255)]
     #[Groups([
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private ?string $name = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups([
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private ?string $description = null;
 
     #[ORM\OneToOne(inversedBy: 'gameMatchMode', cascade: ['persist', 'remove'])]
     #[Groups([
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private ?File $image = null;
 
     #[ORM\Column]
     #[Groups([
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private ?int $totalPlayerNumber = null;
 
     #[ORM\Column]
     #[Groups([
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private ?int $teamPlayerNumber = null;
 
     #[ORM\Column]
     #[Groups([
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private ?int $winPoints = null;
 
     #[ORM\Column]
     #[Groups([
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private ?int $losePoints = null;
 
@@ -74,6 +90,8 @@ class GameMatchMode
     #[ORM\OneToMany(targetEntity: PlayerStats::class, mappedBy: 'mode')]
     #[Groups([
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private Collection $playerStats;
 

@@ -2,6 +2,12 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Delete;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Patch;
+use ApiPlatform\Metadata\Post;
 use App\Repository\GameMatchRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -11,12 +17,36 @@ use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: GameMatchRepository::class)]
+#[ApiResource(operations: [
+    new GetCollection(
+        uriTemplate: '/game_matches',
+        normalizationContext: ['groups' => ['game_match:getAll']],
+    ),
+    new Get(
+        uriTemplate: '/game_matches/{id}',
+        normalizationContext: ['groups' => ['game_match:get']],
+    ),
+    new Post(
+        uriTemplate: '/game_matches',
+        denormalizationContext: ['groups' => ['game_match:post']],
+    ),
+    new Patch(
+        uriTemplate: '/game_matches/{id}',
+        denormalizationContext: ['groups' => ['game_match:patch']],
+    ),
+    new Delete(
+        uriTemplate: '/game_matches/{id}',
+        normalizationContext: ['groups' => ['game_match:delete']],
+    ),
+])]
 class GameMatch
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
     #[Groups([
+        'game_match:getAll',
+        'game_match:get',
         'player:get',
     ])]
     private ?Uuid $id;
@@ -26,6 +56,8 @@ class GameMatch
      */
     #[ORM\ManyToMany(targetEntity: Player::class, inversedBy: 'winGameMatches')]
     #[Groups([
+        'game_match:getAll',
+        'game_match:get',
         'player:get',
     ])]
     private Collection $winners;
@@ -35,24 +67,32 @@ class GameMatch
      */
     #[ORM\ManyToMany(targetEntity: Player::class, inversedBy: 'loseGameMatches')]
     #[Groups([
+        'game_match:getAll',
+        'game_match:get',
         'player:get',
     ])]
     private Collection $losers;
 
     #[ORM\Column]
     #[Groups([
+        'game_match:getAll',
+        'game_match:get',
         'player:get',
     ])]
     private ?int $scoreWinners = null;
 
     #[ORM\Column]
     #[Groups([
+        'game_match:getAll',
+        'game_match:get',
         'player:get',
     ])]
     private ?int $scorelosers = null;
 
     #[ORM\Column(nullable: true)]
     #[Groups([
+        'game_match:getAll',
+        'game_match:get',
         'player:get',
     ])]
     private ?DateTime $playedDate = null;
@@ -60,11 +100,17 @@ class GameMatch
     #[ORM\ManyToOne(inversedBy: 'gameMatches')]
     #[ORM\JoinColumn(nullable: false)]
     #[Groups([
+        'game_match:getAll',
+        'game_match:get',
         'player:get',
     ])]
     private ?GameMatchMode $mode = null;
 
     #[ORM\ManyToOne(inversedBy: 'gameMatches')]
+    #[Groups([
+        'game_match:getAll',
+        'game_match:get',
+    ])]
     private ?Regulation $regulation = null;
 
     public function __construct()

@@ -7,6 +7,7 @@ use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: RuleRepository::class)]
@@ -15,12 +16,24 @@ class Rule
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
+    #[Groups([
+        'game_match:getAll',
+        'game_match:get',
+    ])]
     private ?Uuid $id;
 
     #[ORM\Column(length: 255)]
+    #[Groups([
+        'game_match:getAll',
+        'game_match:get',
+    ])]
     private ?string $name = null;
 
     #[ORM\Column(length: 255, nullable: true)]
+    #[Groups([
+        'game_match:getAll',
+        'game_match:get',
+    ])]
     private ?string $description = null;
 
     #[ORM\Column]

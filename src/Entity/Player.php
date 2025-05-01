@@ -47,6 +47,8 @@ class Player
     #[Groups([
         'player:getAll',
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private ?Uuid $id;
 
@@ -54,6 +56,8 @@ class Player
     #[Groups([
         'player:getAll',
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private ?string $firstName = null;
 
@@ -61,6 +65,8 @@ class Player
     #[Groups([
         'player:getAll',
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private ?string $lastName = null;
 
@@ -68,6 +74,8 @@ class Player
     #[Groups([
         'player:getAll',
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private ?string $nickname = null;
 
@@ -75,6 +83,8 @@ class Player
     #[Groups([
         'player:getAll',
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private ?File $avatar = null;
 

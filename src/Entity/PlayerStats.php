@@ -16,6 +16,8 @@ class PlayerStats
     #[ORM\Column(type: 'uuid', unique: true)]
     #[Groups([
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private ?Uuid $id;
 
@@ -28,24 +30,32 @@ class PlayerStats
     #[ORM\ManyToOne(inversedBy: 'playerStats')]
     #[Groups([
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private ?Rank $rank = null;
 
     #[ORM\Column]
     #[Groups([
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private ?int $currentPoints;
 
     #[ORM\Column]
     #[Groups([
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private ?int $minPoints;
 
     #[ORM\Column]
     #[Groups([
         'player:get',
+        'game_match:getAll',
+        'game_match:get',
     ])]
     private ?int $maxPoints;
 
