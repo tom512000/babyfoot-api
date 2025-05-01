@@ -31,6 +31,9 @@ class File
     #[ORM\OneToOne(mappedBy: 'image', cascade: ['persist', 'remove'])]
     private ?GameMatchMode $gameMatchMode = null;
 
+    #[ORM\OneToOne(mappedBy: 'image', cascade: ['persist', 'remove'])]
+    private ?Rank $rank = null;
+
     public function __construct()
     {
         $this->id = Uuid::v4();
@@ -118,6 +121,28 @@ class File
         }
 
         $this->gameMatchMode = $gameMatchMode;
+
+        return $this;
+    }
+
+    public function getRank(): ?Rank
+    {
+        return $this->rank;
+    }
+
+    public function setRank(?Rank $rank): static
+    {
+        // unset the owning side of the relation if necessary
+        if ($rank === null && $this->rank !== null) {
+            $this->rank->setImage(null);
+        }
+
+        // set the owning side of the relation if necessary
+        if ($rank !== null && $rank->getImage() !== $this) {
+            $rank->setImage($this);
+        }
+
+        $this->rank = $rank;
 
         return $this;
     }
