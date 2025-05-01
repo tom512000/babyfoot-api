@@ -1,0 +1,170 @@
+<?php
+
+namespace App\Entity;
+
+use App\Repository\GameMatchModeRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Uid\Uuid;
+
+#[ORM\Entity(repositoryClass: GameMatchModeRepository::class)]
+class GameMatchMode
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column(type: 'uuid', unique: true)]
+    private ?Uuid $id;
+
+    #[ORM\Column(length: 255)]
+    private ?string $name = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $description = null;
+
+    #[ORM\OneToOne(inversedBy: 'gameMatchMode', cascade: ['persist', 'remove'])]
+    private ?File $image = null;
+
+    #[ORM\Column]
+    private ?int $totalPlayerNumber = null;
+
+    #[ORM\Column]
+    private ?int $teamPlayerNumber = null;
+
+    #[ORM\Column]
+    private ?int $winPoints = null;
+
+    #[ORM\Column]
+    private ?int $losePoints = null;
+
+    /**
+     * @var Collection<int, GameMatch>
+     */
+    #[ORM\OneToMany(targetEntity: GameMatch::class, mappedBy: 'mode')]
+    private Collection $gameMatches;
+
+    public function __construct()
+    {
+        $this->id = Uuid::v4();
+        $this->gameMatches = new ArrayCollection();
+    }
+
+    public function getId(): ?Uuid
+    {
+        return $this->id;
+    }
+
+    public function getName(): ?string
+    {
+        return $this->name;
+    }
+
+    public function setName(string $name): static
+    {
+        $this->name = $name;
+
+        return $this;
+    }
+
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    public function setDescription(?string $description): static
+    {
+        $this->description = $description;
+
+        return $this;
+    }
+
+    public function getImage(): ?File
+    {
+        return $this->image;
+    }
+
+    public function setImage(?File $image): static
+    {
+        $this->image = $image;
+
+        return $this;
+    }
+
+    public function getTotalPlayerNumber(): ?int
+    {
+        return $this->totalPlayerNumber;
+    }
+
+    public function setTotalPlayerNumber(int $totalPlayerNumber): static
+    {
+        $this->totalPlayerNumber = $totalPlayerNumber;
+
+        return $this;
+    }
+
+    public function getTeamPlayerNumber(): ?int
+    {
+        return $this->teamPlayerNumber;
+    }
+
+    public function setTeamPlayerNumber(int $teamPlayerNumber): static
+    {
+        $this->teamPlayerNumber = $teamPlayerNumber;
+
+        return $this;
+    }
+
+    public function getWinPoints(): ?int
+    {
+        return $this->winPoints;
+    }
+
+    public function setWinPoints(int $winPoints): static
+    {
+        $this->winPoints = $winPoints;
+
+        return $this;
+    }
+
+    public function getLosePoints(): ?int
+    {
+        return $this->losePoints;
+    }
+
+    public function setLosePoints(int $losePoints): static
+    {
+        $this->losePoints = $losePoints;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, GameMatch>
+     */
+    public function getGameMatches(): Collection
+    {
+        return $this->gameMatches;
+    }
+
+    public function addGameMatch(GameMatch $gameMatch): static
+    {
+        if (!$this->gameMatches->contains($gameMatch)) {
+            $this->gameMatches->add($gameMatch);
+            $gameMatch->setMode($this);
+        }
+
+        return $this;
+    }
+
+    public function removeGameMatch(GameMatch $gameMatch): static
+    {
+        if ($this->gameMatches->removeElement($gameMatch)) {
+            // set the owning side to null (unless already changed)
+            if ($gameMatch->getMode() === $this) {
+                $gameMatch->setMode(null);
+            }
+        }
+
+        return $this;
+    }
+}

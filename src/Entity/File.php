@@ -28,6 +28,9 @@ class File
     #[ORM\OneToOne(mappedBy: 'avatar', cascade: ['persist', 'remove'])]
     private ?Player $player = null;
 
+    #[ORM\OneToOne(mappedBy: 'image', cascade: ['persist', 'remove'])]
+    private ?GameMatchMode $gameMatchMode = null;
+
     public function __construct()
     {
         $this->id = Uuid::v4();
@@ -93,6 +96,28 @@ class File
         }
 
         $this->player = $player;
+
+        return $this;
+    }
+
+    public function getGameMatchMode(): ?GameMatchMode
+    {
+        return $this->gameMatchMode;
+    }
+
+    public function setGameMatchMode(?GameMatchMode $gameMatchMode): static
+    {
+        // unset the owning side of the relation if necessary
+        if ($gameMatchMode === null && $this->gameMatchMode !== null) {
+            $this->gameMatchMode->setImage(null);
+        }
+
+        // set the owning side of the relation if necessary
+        if ($gameMatchMode !== null && $gameMatchMode->getImage() !== $this) {
+            $gameMatchMode->setImage($this);
+        }
+
+        $this->gameMatchMode = $gameMatchMode;
 
         return $this;
     }

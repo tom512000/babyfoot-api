@@ -38,6 +38,10 @@ class GameMatch
     #[ORM\Column(nullable: true)]
     private ?DateTime $playedDate = null;
 
+    #[ORM\ManyToOne(inversedBy: 'gameMatches')]
+    #[ORM\JoinColumn(nullable: false)]
+    private ?GameMatchMode $mode = null;
+
     public function __construct()
     {
         $this->id = Uuid::v4();
@@ -137,6 +141,18 @@ class GameMatch
     public function setPlayedDate(?DateTime $playedDate): static
     {
         $this->playedDate = $playedDate;
+
+        return $this;
+    }
+
+    public function getMode(): ?GameMatchMode
+    {
+        return $this->mode;
+    }
+
+    public function setMode(?GameMatchMode $mode): static
+    {
+        $this->mode = $mode;
 
         return $this;
     }
