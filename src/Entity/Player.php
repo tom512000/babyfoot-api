@@ -47,12 +47,19 @@ class Player
     #[ORM\ManyToMany(targetEntity: GameMatch::class, mappedBy: 'losers')]
     private Collection $loseGameMatches;
 
+    /**
+     * @var Collection<int, PlayerStats>
+     */
+    #[ORM\OneToMany(targetEntity: PlayerStats::class, mappedBy: 'player')]
+    private Collection $playerStats;
+
     public function __construct()
     {
         $this->id = Uuid::v4();
         $this->createdDate = new DateTime();
         $this->winGameMatches = new ArrayCollection();
         $this->loseGameMatches = new ArrayCollection();
+        $this->playerStats = new ArrayCollection();
     }
 
     public function getId(): ?Uuid
@@ -185,6 +192,36 @@ class Player
     {
         if ($this->loseGameMatches->removeElement($loseGameMatch)) {
             $loseGameMatch->removeloser($this);
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, PlayerStats>
+     */
+    public function getPlayerStats(): Collection
+    {
+        return $this->playerStats;
+    }
+
+    public function addPlayerStat(PlayerStats $playerStat): static
+    {
+        if (!$this->playerStats->contains($playerStat)) {
+            $this->playerStats->add($playerStat);
+            $playerStat->setPlayer($this);
+        }
+
+        return $this;
+    }
+
+    public function removePlayerStat(PlayerStats $playerStat): static
+    {
+        if ($this->playerStats->removeElement($playerStat)) {
+            // set the owning side to null (unless already changed)
+            if ($playerStat->getPlayer() === $this) {
+                $playerStat->setPlayer(null);
+            }
         }
 
         return $this;

@@ -4,6 +4,8 @@ namespace App\Entity;
 
 use App\Repository\RankRepository;
 use DateTime;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
 
@@ -36,10 +38,17 @@ class Rank
     #[ORM\Column(nullable: true)]
     private ?DateTime $editedDate = null;
 
+    /**
+     * @var Collection<int, PlayerStats>
+     */
+    #[ORM\OneToMany(targetEntity: PlayerStats::class, mappedBy: 'rank')]
+    private Collection $playerStats;
+
     public function __construct()
     {
         $this->id = Uuid::v4();
         $this->createdDate = new DateTime();
+        $this->playerStats = new ArrayCollection();
     }
 
     public function getId(): ?Uuid
@@ -132,6 +141,36 @@ class Rank
     public function setEditedDate(?DateTime $editedDate): static
     {
         $this->editedDate = $editedDate;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, PlayerStats>
+     */
+    public function getPlayerStats(): Collection
+    {
+        return $this->playerStats;
+    }
+
+    public function addPlayerStat(PlayerStats $playerStat): static
+    {
+        if (!$this->playerStats->contains($playerStat)) {
+            $this->playerStats->add($playerStat);
+            $playerStat->setRank($this);
+        }
+
+        return $this;
+    }
+
+    public function removePlayerStat(PlayerStats $playerStat): static
+    {
+        if ($this->playerStats->removeElement($playerStat)) {
+            // set the owning side to null (unless already changed)
+            if ($playerStat->getRank() === $this) {
+                $playerStat->setRank(null);
+            }
+        }
 
         return $this;
     }

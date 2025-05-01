@@ -43,10 +43,17 @@ class GameMatchMode
     #[ORM\OneToMany(targetEntity: GameMatch::class, mappedBy: 'mode')]
     private Collection $gameMatches;
 
+    /**
+     * @var Collection<int, PlayerStats>
+     */
+    #[ORM\OneToMany(targetEntity: PlayerStats::class, mappedBy: 'mode')]
+    private Collection $playerStats;
+
     public function __construct()
     {
         $this->id = Uuid::v4();
         $this->gameMatches = new ArrayCollection();
+        $this->playerStats = new ArrayCollection();
     }
 
     public function getId(): ?Uuid
@@ -162,6 +169,36 @@ class GameMatchMode
             // set the owning side to null (unless already changed)
             if ($gameMatch->getMode() === $this) {
                 $gameMatch->setMode(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, PlayerStats>
+     */
+    public function getPlayerStats(): Collection
+    {
+        return $this->playerStats;
+    }
+
+    public function addPlayerStat(PlayerStats $playerStat): static
+    {
+        if (!$this->playerStats->contains($playerStat)) {
+            $this->playerStats->add($playerStat);
+            $playerStat->setMode($this);
+        }
+
+        return $this;
+    }
+
+    public function removePlayerStat(PlayerStats $playerStat): static
+    {
+        if ($this->playerStats->removeElement($playerStat)) {
+            // set the owning side to null (unless already changed)
+            if ($playerStat->getMode() === $this) {
+                $playerStat->setMode(null);
             }
         }
 
