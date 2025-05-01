@@ -4,6 +4,8 @@ namespace App\Entity;
 
 use App\Repository\PlayerRepository;
 use DateTime;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
 
@@ -33,10 +35,24 @@ class Player
     #[ORM\Column(nullable: true)]
     private ?DateTime $editedTime = null;
 
+    /**
+     * @var Collection<int, GameMatch>
+     */
+    #[ORM\ManyToMany(targetEntity: GameMatch::class, mappedBy: 'winners')]
+    private Collection $winGameMatches;
+
+    /**
+     * @var Collection<int, GameMatch>
+     */
+    #[ORM\ManyToMany(targetEntity: GameMatch::class, mappedBy: 'loosers')]
+    private Collection $looseGameMatches;
+
     public function __construct()
     {
         $this->id = Uuid::v4();
         $this->createdDate = new DateTime();
+        $this->winGameMatches = new ArrayCollection();
+        $this->looseGameMatches = new ArrayCollection();
     }
 
     public function getId(): ?Uuid
@@ -116,6 +132,60 @@ class Player
     public function setEditedTime(?DateTime $editedTime): static
     {
         $this->editedTime = $editedTime;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, GameMatch>
+     */
+    public function getWinGameMatches(): Collection
+    {
+        return $this->winGameMatches;
+    }
+
+    public function addWinGameMatch(GameMatch $winGameMatch): static
+    {
+        if (!$this->winGameMatches->contains($winGameMatch)) {
+            $this->winGameMatches->add($winGameMatch);
+            $winGameMatch->addWinner($this);
+        }
+
+        return $this;
+    }
+
+    public function removeWinGameMatch(GameMatch $winGameMatch): static
+    {
+        if ($this->winGameMatches->removeElement($winGameMatch)) {
+            $winGameMatch->removeWinner($this);
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, GameMatch>
+     */
+    public function getLooseGameMatches(): Collection
+    {
+        return $this->looseGameMatches;
+    }
+
+    public function addLooseGameMatch(GameMatch $looseGameMatch): static
+    {
+        if (!$this->looseGameMatches->contains($looseGameMatch)) {
+            $this->looseGameMatches->add($looseGameMatch);
+            $looseGameMatch->addLooser($this);
+        }
+
+        return $this;
+    }
+
+    public function removeLooseGameMatch(GameMatch $looseGameMatch): static
+    {
+        if ($this->looseGameMatches->removeElement($looseGameMatch)) {
+            $looseGameMatch->removeLooser($this);
+        }
 
         return $this;
     }
