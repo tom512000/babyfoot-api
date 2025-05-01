@@ -2,6 +2,12 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Delete;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Patch;
+use ApiPlatform\Metadata\Post;
 use App\Repository\RuleRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -11,12 +17,36 @@ use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: RuleRepository::class)]
+#[ApiResource(operations: [
+    new GetCollection(
+        uriTemplate: '/rules',
+        normalizationContext: ['groups' => ['rule:getAll']],
+    ),
+    new Get(
+        uriTemplate: '/rules/{id}',
+        normalizationContext: ['groups' => ['rule:get']],
+    ),
+    new Post(
+        uriTemplate: '/rules',
+        denormalizationContext: ['groups' => ['rule:post']],
+    ),
+    new Patch(
+        uriTemplate: '/rules/{id}',
+        denormalizationContext: ['groups' => ['rule:patch']],
+    ),
+    new Delete(
+        uriTemplate: '/rules/{id}',
+        normalizationContext: ['groups' => ['rule:delete']],
+    ),
+])]
 class Rule
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
     #[Groups([
+        'rule:getAll',
+        'rule:get',
         'regulation:getAll',
         'regulation:get',
         'game_match:getAll',
@@ -26,6 +56,8 @@ class Rule
 
     #[ORM\Column(length: 255)]
     #[Groups([
+        'rule:getAll',
+        'rule:get',
         'regulation:getAll',
         'regulation:get',
         'game_match:getAll',
@@ -35,6 +67,8 @@ class Rule
 
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups([
+        'rule:getAll',
+        'rule:get',
         'regulation:getAll',
         'regulation:get',
         'game_match:getAll',
@@ -43,9 +77,17 @@ class Rule
     private ?string $description = null;
 
     #[ORM\Column]
+    #[Groups([
+        'rule:getAll',
+        'rule:get',
+    ])]
     private ?DateTime $createdDate;
 
     #[ORM\Column(nullable: true)]
+    #[Groups([
+        'rule:getAll',
+        'rule:get',
+    ])]
     private ?DateTime $editedDate = null;
 
     /**
