@@ -7,6 +7,7 @@ use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: GameMatchRepository::class)]
@@ -15,31 +16,52 @@ class GameMatch
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
+    #[Groups([
+        'player:get',
+    ])]
     private ?Uuid $id;
 
     /**
      * @var Collection<int, Player>
      */
     #[ORM\ManyToMany(targetEntity: Player::class, inversedBy: 'winGameMatches')]
+    #[Groups([
+        'player:get',
+    ])]
     private Collection $winners;
 
     /**
      * @var Collection<int, Player>
      */
     #[ORM\ManyToMany(targetEntity: Player::class, inversedBy: 'loseGameMatches')]
+    #[Groups([
+        'player:get',
+    ])]
     private Collection $losers;
 
     #[ORM\Column]
+    #[Groups([
+        'player:get',
+    ])]
     private ?int $scoreWinners = null;
 
     #[ORM\Column]
+    #[Groups([
+        'player:get',
+    ])]
     private ?int $scorelosers = null;
 
     #[ORM\Column(nullable: true)]
+    #[Groups([
+        'player:get',
+    ])]
     private ?DateTime $playedDate = null;
 
     #[ORM\ManyToOne(inversedBy: 'gameMatches')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Groups([
+        'player:get',
+    ])]
     private ?GameMatchMode $mode = null;
 
     #[ORM\ManyToOne(inversedBy: 'gameMatches')]

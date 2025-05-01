@@ -7,6 +7,7 @@ use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: RankRepository::class)]
@@ -15,21 +16,39 @@ class Rank
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
+    #[Groups([
+        'player:get',
+    ])]
     private ?Uuid $id;
 
     #[ORM\Column(length: 255)]
+    #[Groups([
+        'player:get',
+    ])]
     private ?string $name = null;
 
     #[ORM\Column(length: 255, nullable: true)]
+    #[Groups([
+        'player:get',
+    ])]
     private ?string $description = null;
 
     #[ORM\OneToOne(inversedBy: 'rank', cascade: ['persist', 'remove'])]
+    #[Groups([
+        'player:get',
+    ])]
     private ?File $image = null;
 
     #[ORM\Column]
+    #[Groups([
+        'player:get',
+    ])]
     private ?int $minPoints = null;
 
     #[ORM\Column]
+    #[Groups([
+        'player:get',
+    ])]
     private ?int $maxPoints = null;
 
     #[ORM\Column]

@@ -2,49 +2,112 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Delete;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Patch;
+use ApiPlatform\Metadata\Post;
 use App\Repository\PlayerRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: PlayerRepository::class)]
+#[ApiResource(operations: [
+    new GetCollection(
+        uriTemplate: '/players',
+        normalizationContext: ['groups' => ['player:getAll']],
+    ),
+    new Get(
+        uriTemplate: '/players/{id}',
+        normalizationContext: ['groups' => ['player:get']],
+    ),
+    new Post(
+        uriTemplate: '/players',
+        denormalizationContext: ['groups' => ['player:post']],
+    ),
+    new Patch(
+        uriTemplate: '/players/{id}',
+        denormalizationContext: ['groups' => ['player:patch']],
+    ),
+    new Delete(
+        uriTemplate: '/players/{id}',
+        normalizationContext: ['groups' => ['player:delete']],
+    ),
+])]
 class Player
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
+    #[Groups([
+        'player:getAll',
+        'player:get',
+    ])]
     private ?Uuid $id;
 
     #[ORM\Column(length: 255, nullable: true)]
+    #[Groups([
+        'player:getAll',
+        'player:get',
+    ])]
     private ?string $firstName = null;
 
     #[ORM\Column(length: 255, nullable: true)]
+    #[Groups([
+        'player:getAll',
+        'player:get',
+    ])]
     private ?string $lastName = null;
 
     #[ORM\Column(length: 255, nullable: true)]
+    #[Groups([
+        'player:getAll',
+        'player:get',
+    ])]
     private ?string $nickname = null;
 
     #[ORM\OneToOne(inversedBy: 'player', cascade: ['persist', 'remove'])]
+    #[Groups([
+        'player:getAll',
+        'player:get',
+    ])]
     private ?File $avatar = null;
 
     #[ORM\Column]
+    #[Groups([
+        'player:getAll',
+        'player:get',
+    ])]
     private ?DateTime $createdDate;
 
     #[ORM\Column(nullable: true)]
+    #[Groups([
+        'player:getAll',
+        'player:get',
+    ])]
     private ?DateTime $editedTime = null;
 
     /**
      * @var Collection<int, GameMatch>
      */
     #[ORM\ManyToMany(targetEntity: GameMatch::class, mappedBy: 'winners')]
+    #[Groups([
+        'player:get',
+    ])]
     private Collection $winGameMatches;
 
     /**
      * @var Collection<int, GameMatch>
      */
     #[ORM\ManyToMany(targetEntity: GameMatch::class, mappedBy: 'losers')]
+    #[Groups([
+        'player:get',
+    ])]
     private Collection $loseGameMatches;
 
     /**

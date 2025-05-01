@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\PlayerStatsRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: PlayerStatsRepository::class)]
@@ -13,6 +14,9 @@ class PlayerStats
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
+    #[Groups([
+        'player:get',
+    ])]
     private ?Uuid $id;
 
     #[ORM\ManyToOne(inversedBy: 'playerStats')]
@@ -22,15 +26,27 @@ class PlayerStats
     private ?GameMatchMode $mode = null;
 
     #[ORM\ManyToOne(inversedBy: 'playerStats')]
+    #[Groups([
+        'player:get',
+    ])]
     private ?Rank $rank = null;
 
     #[ORM\Column]
+    #[Groups([
+        'player:get',
+    ])]
     private ?int $currentPoints;
 
     #[ORM\Column]
+    #[Groups([
+        'player:get',
+    ])]
     private ?int $minPoints;
 
     #[ORM\Column]
+    #[Groups([
+        'player:get',
+    ])]
     private ?int $maxPoints;
 
     #[ORM\Column]

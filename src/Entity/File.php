@@ -6,6 +6,7 @@ use App\Repository\FileRepository;
 use DateTime;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: FileRepository::class)]
@@ -14,12 +15,24 @@ class File
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
+    #[Groups([
+        'player:getAll',
+        'player:get',
+    ])]
     private ?Uuid $id;
 
     #[ORM\Column(length: 255)]
+    #[Groups([
+        'player:getAll',
+        'player:get',
+    ])]
     private ?string $name = null;
 
     #[ORM\Column(type: Types::TEXT)]
+    #[Groups([
+        'player:getAll',
+        'player:get',
+    ])]
     private ?string $filePath = null;
 
     #[ORM\Column]

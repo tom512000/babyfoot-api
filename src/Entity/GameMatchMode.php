@@ -6,6 +6,7 @@ use App\Repository\GameMatchModeRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: GameMatchModeRepository::class)]
@@ -14,27 +15,51 @@ class GameMatchMode
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
+    #[Groups([
+        'player:get',
+    ])]
     private ?Uuid $id;
 
     #[ORM\Column(length: 255)]
+    #[Groups([
+        'player:get',
+    ])]
     private ?string $name = null;
 
     #[ORM\Column(length: 255, nullable: true)]
+    #[Groups([
+        'player:get',
+    ])]
     private ?string $description = null;
 
     #[ORM\OneToOne(inversedBy: 'gameMatchMode', cascade: ['persist', 'remove'])]
+    #[Groups([
+        'player:get',
+    ])]
     private ?File $image = null;
 
     #[ORM\Column]
+    #[Groups([
+        'player:get',
+    ])]
     private ?int $totalPlayerNumber = null;
 
     #[ORM\Column]
+    #[Groups([
+        'player:get',
+    ])]
     private ?int $teamPlayerNumber = null;
 
     #[ORM\Column]
+    #[Groups([
+        'player:get',
+    ])]
     private ?int $winPoints = null;
 
     #[ORM\Column]
+    #[Groups([
+        'player:get',
+    ])]
     private ?int $losePoints = null;
 
     /**
@@ -47,6 +72,9 @@ class GameMatchMode
      * @var Collection<int, PlayerStats>
      */
     #[ORM\OneToMany(targetEntity: PlayerStats::class, mappedBy: 'mode')]
+    #[Groups([
+        'player:get',
+    ])]
     private Collection $playerStats;
 
     public function __construct()
