@@ -4,6 +4,8 @@ namespace App\Entity;
 
 use App\Repository\RuleRepository;
 use DateTime;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
 
@@ -27,10 +29,17 @@ class Rule
     #[ORM\Column(nullable: true)]
     private ?DateTime $editedDate = null;
 
+    /**
+     * @var Collection<int, Regulation>
+     */
+    #[ORM\ManyToMany(targetEntity: Regulation::class, mappedBy: 'rules')]
+    private Collection $regulations;
+
     public function __construct()
     {
         $this->id = Uuid::v4();
         $this->createdDate = new DateTime();
+        $this->regulations = new ArrayCollection();
     }
 
     public function getId(): ?Uuid
@@ -84,6 +93,33 @@ class Rule
     public function setEditedDate(?DateTime $editedDate): static
     {
         $this->editedDate = $editedDate;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Regulation>
+     */
+    public function getRegulations(): Collection
+    {
+        return $this->regulations;
+    }
+
+    public function addRegulation(Regulation $regulation): static
+    {
+        if (!$this->regulations->contains($regulation)) {
+            $this->regulations->add($regulation);
+            $regulation->addRule($this);
+        }
+
+        return $this;
+    }
+
+    public function removeRegulation(Regulation $regulation): static
+    {
+        if ($this->regulations->removeElement($regulation)) {
+            $regulation->removeRule($this);
+        }
 
         return $this;
     }

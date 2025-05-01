@@ -42,6 +42,9 @@ class GameMatch
     #[ORM\JoinColumn(nullable: false)]
     private ?GameMatchMode $mode = null;
 
+    #[ORM\ManyToOne(inversedBy: 'gameMatches')]
+    private ?Regulation $regulation = null;
+
     public function __construct()
     {
         $this->id = Uuid::v4();
@@ -153,6 +156,18 @@ class GameMatch
     public function setMode(?GameMatchMode $mode): static
     {
         $this->mode = $mode;
+
+        return $this;
+    }
+
+    public function getRegulation(): ?Regulation
+    {
+        return $this->regulation;
+    }
+
+    public function setRegulation(?Regulation $regulation): static
+    {
+        $this->regulation = $regulation;
 
         return $this;
     }
