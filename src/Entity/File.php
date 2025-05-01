@@ -18,6 +18,8 @@ class File
     #[Groups([
         'player:getAll',
         'player:get',
+        'game_match_mode:getAll',
+        'game_match_mode:get',
     ])]
     private ?Uuid $id;
 
@@ -25,6 +27,8 @@ class File
     #[Groups([
         'player:getAll',
         'player:get',
+        'game_match_mode:getAll',
+        'game_match_mode:get',
     ])]
     private ?string $name = null;
 
@@ -32,6 +36,8 @@ class File
     #[Groups([
         'player:getAll',
         'player:get',
+        'game_match_mode:getAll',
+        'game_match_mode:get',
     ])]
     private ?string $filePath = null;
 

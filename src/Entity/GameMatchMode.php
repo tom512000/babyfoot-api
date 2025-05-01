@@ -2,6 +2,12 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Delete;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Patch;
+use ApiPlatform\Metadata\Post;
 use App\Repository\GameMatchModeRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -10,12 +16,36 @@ use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: GameMatchModeRepository::class)]
+#[ApiResource(operations: [
+    new GetCollection(
+        uriTemplate: '/game_match_modes',
+        normalizationContext: ['groups' => ['game_match_mode:getAll']],
+    ),
+    new Get(
+        uriTemplate: '/game_match_modes/{id}',
+        normalizationContext: ['groups' => ['game_match_mode:get']],
+    ),
+    new Post(
+        uriTemplate: '/game_match_modes',
+        denormalizationContext: ['groups' => ['game_match_mode:post']],
+    ),
+    new Patch(
+        uriTemplate: '/game_match_modes/{id}',
+        denormalizationContext: ['groups' => ['game_match_mode:patch']],
+    ),
+    new Delete(
+        uriTemplate: '/game_match_modes/{id}',
+        normalizationContext: ['groups' => ['game_match_mode:delete']],
+    ),
+])]
 class GameMatchMode
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
     #[Groups([
+        'game_match_mode:getAll',
+        'game_match_mode:get',
         'player:get',
         'game_match:getAll',
         'game_match:get',
@@ -24,6 +54,8 @@ class GameMatchMode
 
     #[ORM\Column(length: 255)]
     #[Groups([
+        'game_match_mode:getAll',
+        'game_match_mode:get',
         'player:get',
         'game_match:getAll',
         'game_match:get',
@@ -32,6 +64,8 @@ class GameMatchMode
 
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups([
+        'game_match_mode:getAll',
+        'game_match_mode:get',
         'player:get',
         'game_match:getAll',
         'game_match:get',
@@ -40,6 +74,8 @@ class GameMatchMode
 
     #[ORM\OneToOne(inversedBy: 'gameMatchMode', cascade: ['persist', 'remove'])]
     #[Groups([
+        'game_match_mode:getAll',
+        'game_match_mode:get',
         'player:get',
         'game_match:getAll',
         'game_match:get',
@@ -48,6 +84,8 @@ class GameMatchMode
 
     #[ORM\Column]
     #[Groups([
+        'game_match_mode:getAll',
+        'game_match_mode:get',
         'player:get',
         'game_match:getAll',
         'game_match:get',
@@ -56,6 +94,8 @@ class GameMatchMode
 
     #[ORM\Column]
     #[Groups([
+        'game_match_mode:getAll',
+        'game_match_mode:get',
         'player:get',
         'game_match:getAll',
         'game_match:get',
@@ -64,6 +104,8 @@ class GameMatchMode
 
     #[ORM\Column]
     #[Groups([
+        'game_match_mode:getAll',
+        'game_match_mode:get',
         'player:get',
         'game_match:getAll',
         'game_match:get',
@@ -72,6 +114,8 @@ class GameMatchMode
 
     #[ORM\Column]
     #[Groups([
+        'game_match_mode:getAll',
+        'game_match_mode:get',
         'player:get',
         'game_match:getAll',
         'game_match:get',
