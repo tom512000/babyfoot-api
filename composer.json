@@ -78,6 +78,16 @@
         ],
         "stop": [
             "symfony server:stop"
+        ],
+        "migrations": [
+            "php bin/console doctrine:migrations:diff",
+            "php bin/console doctrine:migrations:version --all --no-interaction"
+        ],
+        "migrate": [
+            "php bin/console doctrine:migrations:migrate --no-interaction"
+        ],
+        "fixtures": [
+            "php bin/console doctrine:fixtures:load --no-interaction"
         ]
     },
     "conflict": {
