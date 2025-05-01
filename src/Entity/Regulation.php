@@ -2,6 +2,12 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Delete;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Patch;
+use ApiPlatform\Metadata\Post;
 use App\Repository\RegulationRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -11,12 +17,36 @@ use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: RegulationRepository::class)]
+#[ApiResource(operations: [
+    new GetCollection(
+        uriTemplate: '/regulations',
+        normalizationContext: ['groups' => ['regulation:getAll']],
+    ),
+    new Get(
+        uriTemplate: '/regulations/{id}',
+        normalizationContext: ['groups' => ['regulation:get']],
+    ),
+    new Post(
+        uriTemplate: '/regulations',
+        denormalizationContext: ['groups' => ['regulation:post']],
+    ),
+    new Patch(
+        uriTemplate: '/regulations/{id}',
+        denormalizationContext: ['groups' => ['regulation:patch']],
+    ),
+    new Delete(
+        uriTemplate: '/regulations/{id}',
+        normalizationContext: ['groups' => ['regulation:delete']],
+    ),
+])]
 class Regulation
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
     #[Groups([
+        'regulation:getAll',
+        'regulation:get',
         'game_match:getAll',
         'game_match:get',
     ])]
@@ -24,6 +54,8 @@ class Regulation
 
     #[ORM\Column(length: 255)]
     #[Groups([
+        'regulation:getAll',
+        'regulation:get',
         'game_match:getAll',
         'game_match:get',
     ])]
@@ -31,6 +63,8 @@ class Regulation
 
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups([
+        'regulation:getAll',
+        'regulation:get',
         'game_match:getAll',
         'game_match:get',
     ])]
@@ -41,15 +75,25 @@ class Regulation
      */
     #[ORM\ManyToMany(targetEntity: Rule::class, inversedBy: 'regulations')]
     #[Groups([
+        'regulation:getAll',
+        'regulation:get',
         'game_match:getAll',
         'game_match:get',
     ])]
     private Collection $rules;
 
     #[ORM\Column]
+    #[Groups([
+        'regulation:getAll',
+        'regulation:get',
+    ])]
     private ?DateTime $createdDate;
 
     #[ORM\Column(nullable: true)]
+    #[Groups([
+        'regulation:getAll',
+        'regulation:get',
+    ])]
     private ?DateTime $editedDate = null;
 
     /**

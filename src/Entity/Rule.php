@@ -17,6 +17,8 @@ class Rule
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
     #[Groups([
+        'regulation:getAll',
+        'regulation:get',
         'game_match:getAll',
         'game_match:get',
     ])]
@@ -24,6 +26,8 @@ class Rule
 
     #[ORM\Column(length: 255)]
     #[Groups([
+        'regulation:getAll',
+        'regulation:get',
         'game_match:getAll',
         'game_match:get',
     ])]
@@ -31,6 +35,8 @@ class Rule
 
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups([
+        'regulation:getAll',
+        'regulation:get',
         'game_match:getAll',
         'game_match:get',
     ])]
