@@ -2,6 +2,12 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Delete;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Patch;
+use ApiPlatform\Metadata\Post;
 use App\Repository\RankRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -11,50 +17,92 @@ use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: RankRepository::class)]
+#[ApiResource(operations: [
+    new GetCollection(
+        uriTemplate: '/ranks',
+        normalizationContext: ['groups' => ['rank:getAll']],
+    ),
+    new Get(
+        uriTemplate: '/ranks/{id}',
+        normalizationContext: ['groups' => ['rank:get']],
+    ),
+    new Post(
+        uriTemplate: '/ranks',
+        denormalizationContext: ['groups' => ['rank:post']],
+    ),
+    new Patch(
+        uriTemplate: '/ranks/{id}',
+        denormalizationContext: ['groups' => ['rank:patch']],
+    ),
+    new Delete(
+        uriTemplate: '/ranks/{id}',
+        normalizationContext: ['groups' => ['rank:delete']],
+    ),
+])]
 class Rank
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
     #[Groups([
+        'rank:getAll',
+        'rank:get',
         'player:get',
     ])]
     private ?Uuid $id;
 
     #[ORM\Column(length: 255)]
     #[Groups([
+        'rank:getAll',
+        'rank:get',
         'player:get',
     ])]
     private ?string $name = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups([
+        'rank:getAll',
+        'rank:get',
         'player:get',
     ])]
     private ?string $description = null;
 
     #[ORM\OneToOne(inversedBy: 'rank', cascade: ['persist', 'remove'])]
     #[Groups([
+        'rank:getAll',
+        'rank:get',
         'player:get',
     ])]
     private ?File $image = null;
 
     #[ORM\Column]
     #[Groups([
+        'rank:getAll',
+        'rank:get',
         'player:get',
     ])]
     private ?int $minPoints = null;
 
     #[ORM\Column]
     #[Groups([
+        'rank:getAll',
+        'rank:get',
         'player:get',
     ])]
     private ?int $maxPoints = null;
 
     #[ORM\Column]
+    #[Groups([
+        'rank:getAll',
+        'rank:get',
+    ])]
     private ?DateTime $createdDate;
 
     #[ORM\Column(nullable: true)]
+    #[Groups([
+        'rank:getAll',
+        'rank:get',
+    ])]
     private ?DateTime $editedDate = null;
 
     /**
