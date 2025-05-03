@@ -107,7 +107,6 @@ class Player
      * @var Collection<int, GameMatch>
      */
     #[ORM\ManyToMany(targetEntity: GameMatch::class, mappedBy: 'winners')]
-    #[ORM\JoinTable(name: 'game_match_player_winner')]
     #[Groups([
         'player:get',
     ])]
@@ -117,7 +116,6 @@ class Player
      * @var Collection<int, GameMatch>
      */
     #[ORM\ManyToMany(targetEntity: GameMatch::class, mappedBy: 'losers')]
-    #[ORM\JoinTable(name: 'game_match_player_loser')]
     #[Groups([
         'player:get',
     ])]
