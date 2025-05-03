@@ -90,8 +90,7 @@
             "php bin/console doctrine:fixtures:load --no-interaction"
         ],
         "migrations": [
-            "php bin/console doctrine:migrations:diff",
-            "php bin/console doctrine:migrations:version --all --no-interaction"
+            "php bin/console doctrine:migrations:diff"
         ],
         "migrate": [
             "php bin/console doctrine:migrations:migrate --no-interaction"
