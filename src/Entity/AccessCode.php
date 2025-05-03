@@ -7,6 +7,7 @@ use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
 
+#[ORM\Table(name: 'access_code')]
 #[ORM\Entity(repositoryClass: AccessCodeRepository::class)]
 class AccessCode
 {

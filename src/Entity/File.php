@@ -9,6 +9,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Uid\Uuid;
 
+#[ORM\Table(name: 'files')]
 #[ORM\Entity(repositoryClass: FileRepository::class)]
 class File
 {

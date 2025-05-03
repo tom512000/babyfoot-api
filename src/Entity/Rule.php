@@ -16,6 +16,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Uid\Uuid;
 
+#[ORM\Table(name: 'rules')]
 #[ORM\Entity(repositoryClass: RuleRepository::class)]
 #[ApiResource(operations: [
     new GetCollection(

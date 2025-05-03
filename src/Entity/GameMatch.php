@@ -16,6 +16,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Uid\Uuid;
 
+#[ORM\Table(name: 'game_matches')]
 #[ORM\Entity(repositoryClass: GameMatchRepository::class)]
 #[ApiResource(operations: [
     new GetCollection(
