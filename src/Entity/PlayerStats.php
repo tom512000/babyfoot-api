@@ -5,21 +5,23 @@ namespace App\Entity;
 use App\Repository\PlayerStatsRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
+use Ramsey\Uuid\Doctrine\UuidGenerator;
+use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\Serializer\Annotation\Groups;
-use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: PlayerStatsRepository::class)]
 class PlayerStats
 {
     #[ORM\Id]
-    #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
+    #[ORM\GeneratedValue(strategy: 'CUSTOM')]
+    #[ORM\CustomIdGenerator(class: UuidGenerator::class)]
     #[Groups([
         'player:get',
         'game_match:getAll',
         'game_match:get',
     ])]
-    private ?Uuid $id;
+    private ?UuidInterface $id = null;
 
     #[ORM\ManyToOne(inversedBy: 'playerStats')]
     private ?Player $player = null;
@@ -67,14 +69,13 @@ class PlayerStats
 
     public function __construct()
     {
-        $this->id = Uuid::v4();
         $this->currentPoints = 0;
         $this->minPoints = 0;
         $this->maxPoints = 0;
         $this->createdDate = new DateTime();
     }
 
-    public function getId(): ?Uuid
+    public function getId(): ?UuidInterface
     {
         return $this->id;
     }
