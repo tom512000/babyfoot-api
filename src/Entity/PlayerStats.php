@@ -9,6 +9,7 @@ use Ramsey\Uuid\Doctrine\UuidGenerator;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\Serializer\Annotation\Groups;
 
+#[ORM\Table(name: 'player_stats')]
 #[ORM\Entity(repositoryClass: PlayerStatsRepository::class)]
 class PlayerStats
 {
