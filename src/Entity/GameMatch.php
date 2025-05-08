@@ -13,8 +13,9 @@ use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Ramsey\Uuid\Doctrine\UuidGenerator;
+use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\Serializer\Annotation\Groups;
-use Symfony\Component\Uid\Uuid;
 
 #[ORM\Table(name: 'game_matches')]
 #[ORM\Entity(repositoryClass: GameMatchRepository::class)]
@@ -43,14 +44,15 @@ use Symfony\Component\Uid\Uuid;
 class GameMatch
 {
     #[ORM\Id]
-    #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
+    #[ORM\GeneratedValue(strategy: 'CUSTOM')]
+    #[ORM\CustomIdGenerator(class: UuidGenerator::class)]
     #[Groups([
         'game_match:getAll',
         'game_match:get',
         'player:get',
     ])]
-    private ?Uuid $id;
+    private ?UuidInterface $id = null;
 
     /**
      * @var Collection<int, Player>
@@ -118,21 +120,13 @@ class GameMatch
 
     public function __construct()
     {
-        $this->id = Uuid::v4();
         $this->winners = new ArrayCollection();
         $this->losers = new ArrayCollection();
     }
 
-    public function getId(): ?Uuid
+    public function getId(): ?UuidInterface
     {
         return $this->id;
-    }
-
-    public function setId(Uuid $id): static
-    {
-        $this->id = $id;
-
-        return $this;
     }
 
     /**
