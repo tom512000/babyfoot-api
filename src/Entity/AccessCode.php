@@ -2,39 +2,87 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Delete;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Patch;
+use ApiPlatform\Metadata\Post;
 use App\Repository\AccessCodeRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
-use Symfony\Component\Uid\Uuid;
+use Ramsey\Uuid\Doctrine\UuidGenerator;
+use Ramsey\Uuid\UuidInterface;
+use Symfony\Component\Serializer\Annotation\Groups;
 
 #[ORM\Table(name: 'access_code')]
 #[ORM\Entity(repositoryClass: AccessCodeRepository::class)]
+#[ApiResource(operations: [
+    new GetCollection(
+        uriTemplate: '/access_codes',
+        normalizationContext: ['groups' => ['access_code:getAll']],
+    ),
+    new Get(
+        uriTemplate: '/access_codes/{id}',
+        normalizationContext: ['groups' => ['access_code:get']],
+    ),
+    new Post(
+        uriTemplate: '/access_codes',
+        denormalizationContext: ['groups' => ['access_code:post']],
+    ),
+    new Patch(
+        uriTemplate: '/access_codes/{id}',
+        denormalizationContext: ['groups' => ['access_code:patch']],
+    ),
+    new Delete(
+        uriTemplate: '/access_codes/{id}',
+        normalizationContext: ['groups' => ['access_code:delete']],
+    ),
+])]
 class AccessCode
 {
     #[ORM\Id]
-    #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
-    private ?Uuid $id;
+    #[ORM\GeneratedValue(strategy: 'CUSTOM')]
+    #[ORM\CustomIdGenerator(class: UuidGenerator::class)]
+    #[Groups([
+        'access_code:getAll',
+        'access_code:get',
+    ])]
+    private ?UuidInterface $id = null;
 
     #[ORM\Column(length: 20, unique: true)]
+    #[Groups([
+        'access_code:getAll',
+        'access_code:get',
+    ])]
     private ?string $code = null;
 
     #[ORM\Column]
+    #[Groups([
+        'access_code:getAll',
+        'access_code:get',
+    ])]
     private ?bool $active = false;
 
     #[ORM\Column]
+    #[Groups([
+        'access_code:getAll',
+    ])]
     private ?DateTime $createdDate;
 
     #[ORM\Column(nullable: true)]
+    #[Groups([
+        'access_code:getAll',
+    ])]
     private ?DateTime $editedDate = null;
 
     public function __construct()
     {
-        $this->id = Uuid::v4();
         $this->createdDate = new DateTime();
     }
 
-    public function getId(): ?Uuid
+    public function getId(): ?UuidInterface
     {
         return $this->id;
     }
