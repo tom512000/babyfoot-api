@@ -46,7 +46,6 @@ class AppFixtures extends Fixture
             $mode->setTeamPlayerNumber($data['team']);
             $mode->setWinPoints($data['win']);
             $mode->setLosePoints($data['lose']);
-            $mode->setImage($fileAvatar);
             $manager->persist($mode);
             $modes[$data['name']] = $mode;
         }
@@ -62,7 +61,7 @@ class AppFixtures extends Fixture
             ['Balle d\'or', 600, 699],
             ['2 balles d\'or', 700, 799],
             ['3 balles d\'or', 800, 899],
-            ['Balle de diamant',900, PHP_INT_MAX],
+            ['Balle de diamant',900, 5000],
         ];
         $ranks = [];
         foreach ($rankNames as [$name, $min, $max]) {
@@ -71,7 +70,6 @@ class AppFixtures extends Fixture
             $r->setDescription("Rang {$name}");
             $r->setMinPoints($min);
             $r->setMaxPoints($max);
-            $r->setImage($fileAvatar);
             $manager->persist($r);
             $ranks[] = $r;
         }
@@ -96,7 +94,9 @@ class AppFixtures extends Fixture
             $user->setFirstName($faker->firstName());
             $user->setLastName($faker->lastName());
             $user->setNickname(strtolower($faker->userName()));
-            $user->setAvatar($fileAvatar);
+            if ($i === 0) {
+                $user->setAvatar($fileAvatar);
+            }
             $manager->persist($user);
             $players[] = $user;
 
