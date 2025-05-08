@@ -13,8 +13,9 @@ use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Ramsey\Uuid\Doctrine\UuidGenerator;
+use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\Serializer\Annotation\Groups;
-use Symfony\Component\Uid\Uuid;
 
 #[ORM\Table(name: 'regulations')]
 #[ORM\Entity(repositoryClass: RegulationRepository::class)]
@@ -43,15 +44,16 @@ use Symfony\Component\Uid\Uuid;
 class Regulation
 {
     #[ORM\Id]
-    #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
+    #[ORM\GeneratedValue(strategy: 'CUSTOM')]
+    #[ORM\CustomIdGenerator(class: UuidGenerator::class)]
     #[Groups([
         'regulation:getAll',
         'regulation:get',
         'game_match:getAll',
         'game_match:get',
     ])]
-    private ?Uuid $id;
+    private ?UuidInterface $id = null;
 
     #[ORM\Column(length: 255)]
     #[Groups([
@@ -105,13 +107,12 @@ class Regulation
 
     public function __construct()
     {
-        $this->id = Uuid::v4();
         $this->createdDate = new DateTime();
         $this->rules = new ArrayCollection();
         $this->gameMatches = new ArrayCollection();
     }
 
-    public function getId(): ?Uuid
+    public function getId(): ?UuidInterface
     {
         return $this->id;
     }
