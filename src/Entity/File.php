@@ -6,23 +6,25 @@ use App\Repository\FileRepository;
 use DateTime;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Ramsey\Uuid\Doctrine\UuidGenerator;
+use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\Serializer\Annotation\Groups;
-use Symfony\Component\Uid\Uuid;
 
 #[ORM\Table(name: 'files')]
 #[ORM\Entity(repositoryClass: FileRepository::class)]
 class File
 {
     #[ORM\Id]
-    #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
+    #[ORM\GeneratedValue(strategy: 'CUSTOM')]
+    #[ORM\CustomIdGenerator(class: UuidGenerator::class)]
     #[Groups([
         'player:getAll',
         'player:get',
         'game_match_mode:getAll',
         'game_match_mode:get',
     ])]
-    private ?Uuid $id;
+    private ?UuidInterface $id = null;
 
     #[ORM\Column(length: 255)]
     #[Groups([
@@ -56,11 +58,10 @@ class File
 
     public function __construct()
     {
-        $this->id = Uuid::v4();
         $this->createdDate = new DateTime();
     }
 
-    public function getId(): ?Uuid
+    public function getId(): ?UuidInterface
     {
         return $this->id;
     }
