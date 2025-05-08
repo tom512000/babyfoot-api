@@ -12,8 +12,9 @@ use App\Repository\GameMatchModeRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Ramsey\Uuid\Doctrine\UuidGenerator;
+use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\Serializer\Annotation\Groups;
-use Symfony\Component\Uid\Uuid;
 
 #[ORM\Table(name: 'game_match_modes')]
 #[ORM\Entity(repositoryClass: GameMatchModeRepository::class)]
@@ -42,8 +43,9 @@ use Symfony\Component\Uid\Uuid;
 class GameMatchMode
 {
     #[ORM\Id]
-    #[ORM\GeneratedValue]
     #[ORM\Column(type: 'uuid', unique: true)]
+    #[ORM\GeneratedValue(strategy: 'CUSTOM')]
+    #[ORM\CustomIdGenerator(class: UuidGenerator::class)]
     #[Groups([
         'game_match_mode:getAll',
         'game_match_mode:get',
@@ -51,7 +53,7 @@ class GameMatchMode
         'game_match:getAll',
         'game_match:get',
     ])]
-    private ?Uuid $id;
+    private ?UuidInterface $id = null;
 
     #[ORM\Column(length: 255)]
     #[Groups([
@@ -142,12 +144,11 @@ class GameMatchMode
 
     public function __construct()
     {
-        $this->id = Uuid::v4();
         $this->gameMatches = new ArrayCollection();
         $this->playerStats = new ArrayCollection();
     }
 
-    public function getId(): ?Uuid
+    public function getId(): ?UuidInterface
     {
         return $this->id;
     }
