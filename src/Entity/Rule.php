@@ -79,6 +79,13 @@ class Rule
     ])]
     private ?string $description = null;
 
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    #[Groups([
+        'rule:getAll',
+        'rule:get',
+    ])]
+    private bool $isAllowed = false;
+
     #[ORM\Column]
     #[Groups([
         'rule:getAll',
@@ -131,6 +138,19 @@ class Rule
     public function setDescription(?string $description): static
     {
         $this->description = $description;
+        $this->editedDate = new DateTime();
+
+        return $this;
+    }
+
+    public function isAllowed(): bool
+    {
+        return $this->isAllowed;
+    }
+
+    public function setIsAllowed(bool $isAllowed): static
+    {
+        $this->isAllowed = $isAllowed;
         $this->editedDate = new DateTime();
 
         return $this;
