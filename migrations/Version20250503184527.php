@@ -54,7 +54,7 @@ final class Version20250503184527 extends AbstractMigration
             CREATE TABLE regulation_rule (regulation_id CHAR(36) NOT NULL COMMENT '(DC2Type:uuid)', rule_id CHAR(36) NOT NULL COMMENT '(DC2Type:uuid)', INDEX IDX_2AC19868C4F35D83 (regulation_id), INDEX IDX_2AC19868744E0351 (rule_id), PRIMARY KEY(regulation_id, rule_id)) DEFAULT CHARACTER SET utf8 COLLATE `utf8_unicode_ci` ENGINE = InnoDB
         SQL);
         $this->addSql(<<<'SQL'
-            CREATE TABLE rules (id CHAR(36) NOT NULL COMMENT '(DC2Type:uuid)' DEFAULT (UUID()), name VARCHAR(255) NOT NULL, description VARCHAR(255) DEFAULT NULL, created_date DATETIME NOT NULL, edited_date DATETIME DEFAULT NULL, PRIMARY KEY(id)) DEFAULT CHARACTER SET utf8 COLLATE `utf8_unicode_ci` ENGINE = InnoDB
+            CREATE TABLE rules (id CHAR(36) NOT NULL COMMENT '(DC2Type:uuid)' DEFAULT (UUID()), name VARCHAR(255) NOT NULL, description VARCHAR(255) DEFAULT NULL, is_allowed TINYINT(1) DEFAULT 0 NOT NULL, created_date DATETIME NOT NULL, edited_date DATETIME DEFAULT NULL, PRIMARY KEY(id)) DEFAULT CHARACTER SET utf8 COLLATE `utf8_unicode_ci` ENGINE = InnoDB
         SQL);
         $this->addSql(<<<'SQL'
             ALTER TABLE game_match_modes ADD CONSTRAINT FK_3AA2428F3DA5256D FOREIGN KEY (image_id) REFERENCES files (id)
