@@ -2,6 +2,12 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Delete;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Patch;
+use ApiPlatform\Metadata\Post;
 use App\Repository\FileRepository;
 use DateTime;
 use Doctrine\DBAL\Types\Types;
@@ -12,6 +18,28 @@ use Symfony\Component\Serializer\Annotation\Groups;
 
 #[ORM\Table(name: 'files')]
 #[ORM\Entity(repositoryClass: FileRepository::class)]
+#[ApiResource(operations: [
+    new GetCollection(
+        uriTemplate: '/files',
+        normalizationContext: ['groups' => ['file:getAll']],
+    ),
+    new Get(
+        uriTemplate: '/files/{id}',
+        normalizationContext: ['groups' => ['file:get']],
+    ),
+    new Post(
+        uriTemplate: '/files',
+        denormalizationContext: ['groups' => ['file:post']],
+    ),
+    new Patch(
+        uriTemplate: '/files/{id}',
+        denormalizationContext: ['groups' => ['file:patch']],
+    ),
+    new Delete(
+        uriTemplate: '/files/{id}',
+        normalizationContext: ['groups' => ['file:delete']],
+    ),
+])]
 class File
 {
     #[ORM\Id]
@@ -19,6 +47,7 @@ class File
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]
     #[ORM\CustomIdGenerator(class: UuidGenerator::class)]
     #[Groups([
+        'file:get',
         'player:getAll',
         'player:get',
         'game_match_mode:getAll',
@@ -30,6 +59,7 @@ class File
 
     #[ORM\Column(length: 255)]
     #[Groups([
+        'file:get',
         'player:getAll',
         'player:get',
         'game_match_mode:getAll',
@@ -41,6 +71,7 @@ class File
 
     #[ORM\Column(type: Types::TEXT)]
     #[Groups([
+        'file:get',
         'player:getAll',
         'player:get',
         'game_match_mode:getAll',
@@ -51,6 +82,9 @@ class File
     private ?string $filePath = null;
 
     #[ORM\Column]
+    #[Groups([
+        'file:get',
+    ])]
     private ?DateTime $createdDate;
 
     #[ORM\OneToOne(mappedBy: 'avatar', cascade: ['persist', 'remove'])]
