@@ -23,6 +23,8 @@ class File
         'player:get',
         'game_match_mode:getAll',
         'game_match_mode:get',
+        'rank:getAll',
+        'rank:get',
     ])]
     private ?UuidInterface $id = null;
 
@@ -32,6 +34,8 @@ class File
         'player:get',
         'game_match_mode:getAll',
         'game_match_mode:get',
+        'rank:getAll',
+        'rank:get',
     ])]
     private ?string $name = null;
 
@@ -41,6 +45,8 @@ class File
         'player:get',
         'game_match_mode:getAll',
         'game_match_mode:get',
+        'rank:getAll',
+        'rank:get',
     ])]
     private ?string $filePath = null;
 
