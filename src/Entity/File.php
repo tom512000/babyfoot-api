@@ -21,28 +21,33 @@ use Symfony\Component\HttpFoundation\File\File as UploadedFile;
 #[ORM\Table(name: 'files')]
 #[ORM\Entity(repositoryClass: FileRepository::class)]
 #[Vich\Uploadable]
-#[ApiResource(operations: [
-    new GetCollection(
-        uriTemplate: '/files',
-        normalizationContext: ['groups' => ['file:getAll']],
-    ),
-    new Get(
-        uriTemplate: '/files/{id}',
-        normalizationContext: ['groups' => ['file:get']],
-    ),
-    new Post(
-        uriTemplate: '/files',
-        denormalizationContext: ['groups' => ['file:post']],
-    ),
-    new Patch(
-        uriTemplate: '/files/{id}',
-        denormalizationContext: ['groups' => ['file:patch']],
-    ),
-    new Delete(
-        uriTemplate: '/files/{id}',
-        normalizationContext: ['groups' => ['file:delete']],
-    ),
-])]
+#[ApiResource(
+    operations: [
+        new GetCollection(
+            uriTemplate: '/files',
+            normalizationContext: ['groups' => ['file:getAll']],
+        ),
+        new Get(
+            uriTemplate: '/files/{id}',
+            normalizationContext: ['groups' => ['file:get']],
+        ),
+        new Post(
+            uriTemplate: '/files',
+            denormalizationContext: ['groups' => ['file:post']],
+        ),
+        new Patch(
+            uriTemplate: '/files/{id}',
+            denormalizationContext: ['groups' => ['file:patch']],
+        ),
+        new Delete(
+            uriTemplate: '/files/{id}',
+            normalizationContext: ['groups' => ['file:delete']],
+        ),
+    ],
+    inputFormats: [
+        'multipart' => ['multipart/form-data']
+    ],
+)]
 class File
 {
     #[ORM\Id]
