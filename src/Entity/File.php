@@ -8,6 +8,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use App\Controller\FileUploadController;
 use App\Repository\FileRepository;
 use DateTime;
 use Doctrine\DBAL\Types\Types;
@@ -33,7 +34,26 @@ use Symfony\Component\HttpFoundation\File\File as UploadedFile;
         ),
         new Post(
             uriTemplate: '/files',
-            denormalizationContext: ['groups' => ['file:post']],
+            controller: FileUploadController::class,
+            validationContext: ['groups' => ['file:post']],
+            deserialize: false,
+            extraProperties: [
+                'openapi' => [
+                    'requestBody' => [
+                        'content' => [
+                            'multipart/form-data' => [
+                                'schema' => [
+                                    'type' => 'object',
+                                    'properties' => [
+                                        'file' => ['type' => 'string', 'format' => 'binary'],
+                                        'name' => ['type' => 'string'],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
         ),
         new Patch(
             uriTemplate: '/files/{id}',
