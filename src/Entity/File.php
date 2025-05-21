@@ -15,9 +15,12 @@ use Doctrine\ORM\Mapping as ORM;
 use Ramsey\Uuid\Doctrine\UuidGenerator;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\Serializer\Annotation\Groups;
+use Vich\UploaderBundle\Mapping\Annotation as Vich;
+use Symfony\Component\HttpFoundation\File\File as UploadedFile;
 
 #[ORM\Table(name: 'files')]
 #[ORM\Entity(repositoryClass: FileRepository::class)]
+#[Vich\Uploadable]
 #[ApiResource(operations: [
     new GetCollection(
         uriTemplate: '/files',
@@ -81,6 +84,10 @@ class File
     ])]
     private ?string $filePath = null;
 
+    #[Vich\UploadableField(mapping: 'files', fileNameProperty: 'filePath')]
+    #[Groups(['file:post'])]
+    private ?UploadedFile $file = null;
+
     #[ORM\Column]
     #[Groups([
         'file:get',
@@ -128,6 +135,16 @@ class File
         $this->filePath = $filePath;
 
         return $this;
+    }
+
+    public function setFile(?UploadedFile $file = null): void
+    {
+        $this->file = $file;
+    }
+
+    public function getFile(): ?UploadedFile
+    {
+        return $this->file;
     }
 
     public function getCreatedDate(): ?DateTime
