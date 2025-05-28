@@ -92,7 +92,7 @@ class GameMatch
         'game_match:get',
         'player:get',
     ])]
-    private ?int $scorelosers = null;
+    private ?int $scoreLosers = null;
 
     #[ORM\Column(nullable: true)]
     #[Groups([
@@ -189,14 +189,14 @@ class GameMatch
         return $this;
     }
 
-    public function getScorelosers(): ?int
+    public function getScoreLosers(): ?int
     {
-        return $this->scorelosers;
+        return $this->scoreLosers;
     }
 
-    public function setScorelosers(int $scorelosers): static
+    public function setScoreLosers(int $scoreLosers): static
     {
-        $this->scorelosers = $scorelosers;
+        $this->scoreLosers = $scoreLosers;
 
         return $this;
     }
