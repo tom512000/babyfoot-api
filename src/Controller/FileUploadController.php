@@ -42,8 +42,8 @@ class FileUploadController
         $file->setName($name);
         $file->setFilePath('/uploads/files/'.$safeName);
 
-        if ($request->request->has('gameMatchMode')) {
-            $modeIri = $request->request->get('gameMatchMode');
+        if ($request->request->has('mode')) {
+            $modeIri = $request->request->get('mode');
             $mode = $iriConverter->getResourceFromIri($modeIri);
             $file->setGameMatchMode($mode);
         }
@@ -52,6 +52,12 @@ class FileUploadController
             $rankIri = $request->request->get('rank');
             $rank = $iriConverter->getResourceFromIri($rankIri);
             $file->setRank($rank);
+        }
+
+        if ($request->request->has('player')) {
+            $playerIri = $request->request->get('player');
+            $player = $iriConverter->getResourceFromIri($playerIri);
+            $file->setPlayer($player);
         }
 
         $em->persist($file);
