@@ -8,6 +8,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use App\Controller\LeaderboardModeController;
 use App\Repository\GameMatchModeRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -21,6 +22,11 @@ use Symfony\Component\Serializer\Annotation\Groups;
 #[ApiResource(operations: [
     new GetCollection(
         uriTemplate: '/game_match_modes',
+        normalizationContext: ['groups' => ['game_match_mode:getAll']],
+    ),
+    new GetCollection(
+        uriTemplate: '/game_match_modes/{id}/leaderboard',
+        controller: LeaderboardModeController::class,
         normalizationContext: ['groups' => ['game_match_mode:getAll']],
     ),
     new Get(
