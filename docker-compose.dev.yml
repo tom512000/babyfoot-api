@@ -1,0 +1,104 @@
+services:
+  php-dev:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.php.dev
+    container_name: symfony-php
+    environment:
+      DATABASE_URL: "postgresql://${DB_USER}:${DB_PASS}@db-dev:5432/${DB_NAME}?serverVersion=18&charset=utf8"
+      CORS_ALLOW_ORIGIN: '^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$'
+      JWT_SECRET_KEY: "%kernel.project_dir%/config/jwt/private.pem"
+      JWT_PUBLIC_KEY: "%kernel.project_dir%/config/jwt/public.pem"
+      BACKEND_JWT_PASSPHRASE_FILE: "/run/secrets/backend-jwt-passphrase"
+      BACKEND_DATABASE_DRIVER_FILE: "/run/secrets/backend-database-driver"
+      BACKEND_DATABASE_HOST_FILE: "/run/secrets/backend-database-host"
+      BACKEND_DATABASE_PORT_FILE: "/run/secrets/backend-database-port"
+      BACKEND_DATABASE_USER_FILE: "/run/secrets/backend-database-user"
+      BACKEND_DATABASE_PASSWORD_FILE: "/run/secrets/backend-database-password"
+      BACKEND_DATABASE_DBNAME_FILE: "/run/secrets/backend-database-dbname"
+      BACKEND_DATABASE_SERVERVERSION_FILE: "/run/secrets/backend-database-serverversion"
+      BACKEND_DATABASE_CHARSET_FILE: "/run/secrets/backend-database-charset"
+    secrets:
+      - backend-database-driver
+      - backend-database-host
+      - backend-database-port
+      - backend-database-user
+      - backend-database-password
+      - backend-database-dbname
+      - backend-database-serverversion
+      - backend-database-charset
+      - backend-jwt-passphrase
+    volumes:
+      - ./:/var/www/html
+    depends_on:
+      - db-dev
+
+  nginx-dev:
+    image: nginx:alpine
+    container_name: symfony-nginx
+    ports:
+      - "8000:80"
+    volumes:
+      - ./public:/var/www/html/public:ro
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - php-dev
+
+  db-dev:
+    image: postgres:18
+    container_name: symfony-db
+    environment:
+      POSTGRES_DB_FILE: /run/secrets/postgres-secret-db
+      POSTGRES_USER_FILE: /run/secrets/postgres-secret-user
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres-secret-password
+    secrets:
+      - postgres-secret-db
+      - postgres-secret-user
+      - postgres-secret-password
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -d \"$(cat /run/secrets/postgres-secret-db | tr -d '\n')\" -U \"$(cat /run/secrets/postgres-secret-user | tr -d '\n')\"",
+        ]
+      interval: 30s
+      timeout: 60s
+      retries: 5
+      start_period: 60s
+    volumes:
+      - pgdata-dev:/var/lib/postgresql
+
+  adminer:
+    image: adminer
+    container_name: adminer
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata-dev:
+
+secrets:
+  postgres-secret-db:
+    environment: "DB_NAME"
+  postgres-secret-user:
+    environment: "DB_USER"
+  postgres-secret-password:
+    environment: "DB_PASS"
+  backend-jwt-passphrase:
+    environment: "JWT_PASSPHRASE"
+  backend-database-driver:
+    environment: "DATABASE_DRIVER"
+  backend-database-host:
+    environment: "DATABASE_HOST"
+  backend-database-port:
+    environment: "DATABASE_PORT"
+  backend-database-user:
+    environment: "DB_USER"
+  backend-database-password:
+    environment: "DB_PASS"
+  backend-database-dbname:
+    environment: "DB_NAME"
+  backend-database-serverversion:
+    environment: "DATABASE_SERVERVERSION"
+  backend-database-charset:
+    environment: "DATABASE_CHARSET"
