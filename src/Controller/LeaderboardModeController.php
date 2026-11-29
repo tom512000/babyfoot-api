@@ -2,62 +2,81 @@
 
 namespace App\Controller;
 
-use App\Repository\GameMatchModeRepository;
+use App\Entity\File;
+use App\Entity\GameMatchMode;
+use App\Entity\PlayerStats;
 use App\Repository\PlayerStatsRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 
 #[AsController]
-readonly class LeaderboardModeController
+final readonly class LeaderboardModeController
 {
-    public function __construct(
-        private GameMatchModeRepository $modeRepo,
-        private PlayerStatsRepository $statsRepo
-    ) {}
-
-    public function __invoke(string $id): JsonResponse
+    public function __construct(private PlayerStatsRepository $stats)
     {
-        $mode = $this->modeRepo->find($id);
-        if (!$mode) {
-            return new JsonResponse(['error' => 'Mode not found'], 404);
+    }
+
+    /**
+     * Classement d'un mode.
+     *
+     * @param GameMatchMode $data mode chargé par API Platform
+     * @return JsonResponse
+     */
+    public function __invoke(GameMatchMode $data): JsonResponse
+    {
+        $rows = [];
+        foreach ($this->stats->findLeaderboard($data) as $index => $stat) {
+            $rows[] = $this->row($index + 1, $stat);
         }
 
-        $stats = $this->statsRepo->createQueryBuilder('ps')
-            ->join('ps.player', 'p')
-            ->where('ps.mode = :mode')
-            ->setParameter('mode', $mode)
-            ->orderBy('ps.currentPoints', 'DESC')
-            ->getQuery()
-            ->getResult();
+        return new JsonResponse($rows);
+    }
 
-        $data = array_map(function ($stat) {
-            return [
-                'player' => [
-                    'id' => $stat->getPlayer()->getId(),
-                    'firstName' => $stat->getPlayer()->getFirstName(),
-                    'lastName' => $stat->getPlayer()->getLastName(),
-                    'nickname' => $stat->getPlayer()->getNickname(),
-                    'avatar' => $stat->getPlayer()->getAvatar() ? [
-                        'id' => $stat->getPlayer()->getAvatar()->getId(),
-                        'filePath' => $stat->getPlayer()->getAvatar()->getFilePath(),
-                    ] : null,
-                ],
-                'points' => [
-                    'currentPoints' => $stat->getCurrentPoints(),
-                    'minPoints' => $stat->getMinPoints(),
-                    'maxPoints' => $stat->getMaxPoints(),
-                ],
-                'rank' => [
-                    'id' => $stat->getRank()->getId(),
-                    'name' => $stat->getRank()->getName(),
-                    'image' => $stat->getRank()->getImage() ? [
-                        'id' => $stat->getRank()->getImage()->getId(),
-                        'filePath' => $stat->getRank()->getImage()->getFilePath(),
-                    ] : null,
-                ],
-            ];
-        }, $stats);
+    /**
+     * Ligne du classement.
+     *
+     * @param int $position rang dans le classement
+     * @param PlayerStats $stat statistiques du joueur
+     * @return array<string, mixed>
+     */
+    private function row(int $position, PlayerStats $stat): array
+    {
+        $player = $stat->getPlayer();
+        $rank = $stat->getRank();
 
-        return new JsonResponse($data);
+        return [
+            'position' => $position,
+            'player' => [
+                'id' => (string) $player->getId(),
+                'firstName' => $player->getFirstName(),
+                'lastName' => $player->getLastName(),
+                'nickname' => $player->getNickname(),
+                'avatar' => $this->image($player->getAvatar()),
+            ],
+            'points' => [
+                'currentPoints' => $stat->getCurrentPoints(),
+                'minPoints' => $stat->getMinPoints(),
+                'maxPoints' => $stat->getMaxPoints(),
+            ],
+            'wins' => $stat->getWins(),
+            'losses' => $stat->getLosses(),
+            'matches' => $stat->getMatches(),
+            'rank' => null === $rank ? null : [
+                'id' => (string) $rank->getId(),
+                'name' => $rank->getName(),
+                'image' => $this->image($rank->getImage()),
+            ],
+        ];
+    }
+
+    /**
+     * Représentation courte d'une image.
+     *
+     * @param File|null $file image
+     * @return array{id: string, filePath: string|null}|null
+     */
+    private function image(?File $file): ?array
+    {
+        return null === $file ? null : ['id' => (string) $file->getId(), 'filePath' => $file->getFilePath()];
     }
 }

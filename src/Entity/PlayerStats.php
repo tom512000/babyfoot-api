@@ -7,9 +7,10 @@ use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 use Ramsey\Uuid\Doctrine\UuidGenerator;
 use Ramsey\Uuid\UuidInterface;
-use Symfony\Component\Serializer\Annotation\Groups;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ORM\Table(name: 'player_stats')]
+#[ORM\UniqueConstraint(name: 'uniq_player_stats_player_mode', columns: ['player_id', 'mode_id'])]
 #[ORM\Entity(repositoryClass: PlayerStatsRepository::class)]
 class PlayerStats
 {
@@ -17,62 +18,53 @@ class PlayerStats
     #[ORM\Column(type: 'uuid', unique: true)]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]
     #[ORM\CustomIdGenerator(class: UuidGenerator::class)]
-    #[Groups([
-        'player:get',
-        'game_match:getAll',
-        'game_match:get',
-    ])]
+    #[Groups(['player:item'])]
     private ?UuidInterface $id = null;
 
     #[ORM\ManyToOne(inversedBy: 'playerStats')]
-    private ?Player $player = null;
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private Player $player;
 
     #[ORM\ManyToOne(inversedBy: 'playerStats')]
-    private ?GameMatchMode $mode = null;
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    #[Groups(['player:item'])]
+    private GameMatchMode $mode;
 
     #[ORM\ManyToOne(inversedBy: 'playerStats')]
-    #[Groups([
-        'player:get',
-        'game_match:getAll',
-        'game_match:get',
-    ])]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    #[Groups(['player:item'])]
     private ?Rank $rank = null;
 
     #[ORM\Column]
-    #[Groups([
-        'player:get',
-        'game_match:getAll',
-        'game_match:get',
-    ])]
-    private ?int $currentPoints;
+    #[Groups(['player:item'])]
+    private int $currentPoints = 0;
 
     #[ORM\Column]
-    #[Groups([
-        'player:get',
-        'game_match:getAll',
-        'game_match:get',
-    ])]
-    private ?int $minPoints;
+    #[Groups(['player:item'])]
+    private int $minPoints = 0;
 
     #[ORM\Column]
-    #[Groups([
-        'player:get',
-        'game_match:getAll',
-        'game_match:get',
-    ])]
-    private ?int $maxPoints;
+    #[Groups(['player:item'])]
+    private int $maxPoints = 0;
+
+    #[ORM\Column(options: ['default' => 0])]
+    #[Groups(['player:item'])]
+    private int $wins = 0;
+
+    #[ORM\Column(options: ['default' => 0])]
+    #[Groups(['player:item'])]
+    private int $losses = 0;
 
     #[ORM\Column]
-    private ?DateTime $createdDate;
+    private DateTime $createdDate;
 
     #[ORM\Column(nullable: true)]
     private ?DateTime $editedDate = null;
 
-    public function __construct()
+    public function __construct(Player $player, GameMatchMode $mode)
     {
-        $this->currentPoints = 0;
-        $this->minPoints = 0;
-        $this->maxPoints = 0;
+        $this->player = $player;
+        $this->mode = $mode;
         $this->createdDate = new DateTime();
     }
 
@@ -81,30 +73,14 @@ class PlayerStats
         return $this->id;
     }
 
-    public function getPlayer(): ?Player
+    public function getPlayer(): Player
     {
         return $this->player;
     }
 
-    public function setPlayer(?Player $player): static
-    {
-        $this->player = $player;
-        $this->editedDate = new DateTime();
-
-        return $this;
-    }
-
-    public function getMode(): ?GameMatchMode
+    public function getMode(): GameMatchMode
     {
         return $this->mode;
-    }
-
-    public function setMode(?GameMatchMode $mode): static
-    {
-        $this->mode = $mode;
-        $this->editedDate = new DateTime();
-
-        return $this;
     }
 
     public function getRank(): ?Rank
@@ -112,74 +88,78 @@ class PlayerStats
         return $this->rank;
     }
 
-    public function setRank(?Rank $rank): static
-    {
-        $this->rank = $rank;
-        $this->editedDate = new DateTime();
-
-        return $this;
-    }
-
-    public function getCurrentPoints(): ?int
+    public function getCurrentPoints(): int
     {
         return $this->currentPoints;
     }
 
-    public function setCurrentPoints(int $currentPoints): static
-    {
-        $this->currentPoints = $currentPoints;
-        $this->editedDate = new DateTime();
-
-        return $this;
-    }
-
-    public function getMinPoints(): ?int
+    public function getMinPoints(): int
     {
         return $this->minPoints;
     }
 
-    public function setMinPoints(int $minPoints): static
-    {
-        $this->minPoints = $minPoints;
-        $this->editedDate = new DateTime();
-
-        return $this;
-    }
-
-    public function getMaxPoints(): ?int
+    public function getMaxPoints(): int
     {
         return $this->maxPoints;
     }
 
-    public function setMaxPoints(int $maxPoints): static
+    public function getWins(): int
     {
-        $this->maxPoints = $maxPoints;
-        $this->editedDate = new DateTime();
-
-        return $this;
+        return $this->wins;
     }
 
-    public function getCreatedDate(): ?DateTime
+    public function getLosses(): int
+    {
+        return $this->losses;
+    }
+
+    public function getMatches(): int
+    {
+        return $this->wins + $this->losses;
+    }
+
+    /**
+     * Remplace les statistiques calculées.
+     *
+     * @param int $currentPoints points actuels
+     * @param int $minPoints plus bas total atteint
+     * @param int $maxPoints meilleur total atteint
+     * @param int $wins victoires
+     * @param int $losses défaites
+     * @param Rank|null $rank rang correspondant
+     * @return void
+     */
+    public function update(int $currentPoints, int $minPoints, int $maxPoints, int $wins, int $losses, ?Rank $rank): void
+    {
+        if ($this->currentPoints === $currentPoints && $this->minPoints === $minPoints && $this->maxPoints === $maxPoints
+            && $this->wins === $wins && $this->losses === $losses && $this->rank === $rank) {
+            return;
+        }
+
+        $this->currentPoints = $currentPoints;
+        $this->minPoints = $minPoints;
+        $this->maxPoints = $maxPoints;
+        $this->wins = $wins;
+        $this->losses = $losses;
+        $this->rank = $rank;
+        $this->editedDate = new DateTime();
+    }
+
+    public function setRank(?Rank $rank): void
+    {
+        if ($this->rank !== $rank) {
+            $this->rank = $rank;
+            $this->editedDate = new DateTime();
+        }
+    }
+
+    public function getCreatedDate(): DateTime
     {
         return $this->createdDate;
-    }
-
-    public function setCreatedDate(DateTime $createdDate): static
-    {
-        $this->createdDate = $createdDate;
-
-        return $this;
     }
 
     public function getEditedDate(): ?DateTime
     {
         return $this->editedDate;
-    }
-
-    public function setEditedDate(?DateTime $editedDate): static
-    {
-        $this->editedDate = $editedDate;
-
-        return $this;
     }
 }
