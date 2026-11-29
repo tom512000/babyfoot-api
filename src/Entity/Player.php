@@ -9,124 +9,85 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use App\Repository\PlayerRepository;
+use App\State\PlayerProcessor;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Ramsey\Uuid\Doctrine\UuidGenerator;
 use Ramsey\Uuid\UuidInterface;
-use Symfony\Component\Serializer\Annotation\Groups;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Table(name: 'players')]
 #[ORM\Entity(repositoryClass: PlayerRepository::class)]
-#[ApiResource(operations: [
-    new GetCollection(
-        uriTemplate: '/players',
-        normalizationContext: ['groups' => ['player:getAll']],
-    ),
-    new Get(
-        uriTemplate: '/players/{id}',
-        normalizationContext: ['groups' => ['player:get']],
-    ),
-    new Post(
-        uriTemplate: '/players',
-        denormalizationContext: ['groups' => ['player:post']],
-    ),
-    new Patch(
-        uriTemplate: '/players/{id}',
-        denormalizationContext: ['groups' => ['player:patch']],
-    ),
-    new Delete(
-        uriTemplate: '/players/{id}',
-        normalizationContext: ['groups' => ['player:delete']],
-    ),
-])]
+#[UniqueEntity(fields: ['nickname'], message: 'Ce pseudo est déjà pris.')]
+#[ApiResource(
+    operations: [
+        new GetCollection(),
+        new Get(normalizationContext: ['groups' => ['player:read', 'player:item']]),
+        new Post(security: "is_granted('ROLE_MEMBER')", processor: PlayerProcessor::class),
+        new Patch(security: "is_granted('ROLE_MEMBER')", processor: PlayerProcessor::class),
+        new Delete(security: "is_granted('ROLE_ADMIN')", processor: PlayerProcessor::class),
+    ],
+    normalizationContext: ['groups' => ['player:read']],
+    denormalizationContext: ['groups' => ['player:write']],
+    order: ['nickname' => 'ASC'],
+)]
 class Player
 {
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]
     #[ORM\CustomIdGenerator(class: UuidGenerator::class)]
-    #[Groups([
-        'player:getAll',
-        'player:get',
-        'game_match:getAll',
-        'game_match:get',
-    ])]
+    #[Groups(['player:read', 'game_match:read'])]
     private ?UuidInterface $id = null;
 
     #[ORM\Column(length: 255, nullable: true)]
-    #[Groups([
-        'player:getAll',
-        'player:get',
-        'game_match:getAll',
-        'game_match:get',
-    ])]
+    #[Groups(['player:read', 'player:write', 'game_match:read'])]
+    #[Assert\Length(max: 100)]
     private ?string $firstName = null;
 
     #[ORM\Column(length: 255, nullable: true)]
-    #[Groups([
-        'player:getAll',
-        'player:get',
-        'game_match:getAll',
-        'game_match:get',
-    ])]
+    #[Groups(['player:read', 'player:write', 'game_match:read'])]
+    #[Assert\Length(max: 100)]
     private ?string $lastName = null;
 
     #[ORM\Column(length: 255, nullable: true)]
-    #[Groups([
-        'player:getAll',
-        'player:get',
-        'game_match:getAll',
-        'game_match:get',
-    ])]
+    #[Groups(['player:read', 'player:write', 'game_match:read'])]
+    #[Assert\NotBlank(message: 'Le pseudo est obligatoire.')]
+    #[Assert\Length(max: 50)]
     private ?string $nickname = null;
 
     #[ORM\OneToOne(inversedBy: 'player', cascade: ['persist', 'remove'])]
-    #[Groups([
-        'player:getAll',
-        'player:get',
-        'game_match:getAll',
-        'game_match:get',
-    ])]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    #[Groups(['player:read', 'game_match:read'])]
     private ?File $avatar = null;
 
+    #[ORM\Column(options: ['default' => false])]
+    #[Groups(['player:read', 'player:write'])]
+    private bool $archived = false;
+
     #[ORM\Column]
-    #[Groups([
-        'player:getAll',
-        'player:get',
-    ])]
-    private ?DateTime $createdDate;
+    #[Groups(['player:read'])]
+    private DateTime $createdDate;
 
     #[ORM\Column(nullable: true)]
-    #[Groups([
-        'player:getAll',
-        'player:get',
-    ])]
+    #[Groups(['player:read'])]
     private ?DateTime $editedTime = null;
 
-    /**
-     * @var Collection<int, GameMatch>
-     */
+    /** @var Collection<int, GameMatch> */
     #[ORM\ManyToMany(targetEntity: GameMatch::class, mappedBy: 'winners')]
-    #[Groups([
-        'player:get',
-    ])]
     private Collection $winGameMatches;
 
-    /**
-     * @var Collection<int, GameMatch>
-     */
+    /** @var Collection<int, GameMatch> */
     #[ORM\ManyToMany(targetEntity: GameMatch::class, mappedBy: 'losers')]
-    #[Groups([
-        'player:get',
-    ])]
     private Collection $loseGameMatches;
 
-    /**
-     * @var Collection<int, PlayerStats>
-     */
+    /** @var Collection<int, PlayerStats> */
     #[ORM\OneToMany(targetEntity: PlayerStats::class, mappedBy: 'player')]
+    #[Groups(['player:item'])]
     private Collection $playerStats;
 
     public function __construct()
@@ -175,7 +136,7 @@ class Player
 
     public function setNickname(?string $nickname): static
     {
-        $this->nickname = $nickname;
+        $this->nickname = null === $nickname ? null : trim($nickname);
         $this->editedTime = new DateTime();
 
         return $this;
@@ -194,16 +155,22 @@ class Player
         return $this;
     }
 
-    public function getCreatedDate(): ?DateTime
+    public function isArchived(): bool
     {
-        return $this->createdDate;
+        return $this->archived;
     }
 
-    public function setCreatedDate(DateTime $createdDate): static
+    public function setArchived(bool $archived): static
     {
-        $this->createdDate = $createdDate;
+        $this->archived = $archived;
+        $this->editedTime = new DateTime();
 
         return $this;
+    }
+
+    public function getCreatedDate(): DateTime
+    {
+        return $this->createdDate;
     }
 
     public function getEditedTime(): ?DateTime
@@ -211,94 +178,41 @@ class Player
         return $this->editedTime;
     }
 
-    public function setEditedTime(?DateTime $editedTime): static
-    {
-        $this->editedTime = $editedTime;
-
-        return $this;
-    }
-
-    /**
-     * @return Collection<int, GameMatch>
-     */
+    /** @return Collection<int, GameMatch> */
     public function getWinGameMatches(): Collection
     {
         return $this->winGameMatches;
     }
 
-    public function addWinGameMatch(GameMatch $winGameMatch): static
-    {
-        if (!$this->winGameMatches->contains($winGameMatch)) {
-            $this->winGameMatches->add($winGameMatch);
-            $winGameMatch->addWinner($this);
-        }
-
-        return $this;
-    }
-
-    public function removeWinGameMatch(GameMatch $winGameMatch): static
-    {
-        if ($this->winGameMatches->removeElement($winGameMatch)) {
-            $winGameMatch->removeWinner($this);
-        }
-
-        return $this;
-    }
-
-    /**
-     * @return Collection<int, GameMatch>
-     */
-    public function getloseGameMatches(): Collection
+    /** @return Collection<int, GameMatch> */
+    public function getLoseGameMatches(): Collection
     {
         return $this->loseGameMatches;
     }
 
-    public function addloseGameMatch(GameMatch $loseGameMatch): static
-    {
-        if (!$this->loseGameMatches->contains($loseGameMatch)) {
-            $this->loseGameMatches->add($loseGameMatch);
-            $loseGameMatch->addloser($this);
-        }
-
-        return $this;
-    }
-
-    public function removeloseGameMatch(GameMatch $loseGameMatch): static
-    {
-        if ($this->loseGameMatches->removeElement($loseGameMatch)) {
-            $loseGameMatch->removeloser($this);
-        }
-
-        return $this;
-    }
-
     /**
-     * @return Collection<int, PlayerStats>
+     * Indique si le joueur a au moins un match.
+     *
+     * @return bool
      */
+    public function hasPlayedMatches(): bool
+    {
+        return !$this->winGameMatches->isEmpty() || !$this->loseGameMatches->isEmpty();
+    }
+
+    /** @return Collection<int, PlayerStats> */
     public function getPlayerStats(): Collection
     {
         return $this->playerStats;
     }
 
-    public function addPlayerStat(PlayerStats $playerStat): static
+    /**
+     * Nom affiché : pseudo, sinon prénom et nom.
+     *
+     * @return string
+     */
+    public function displayName(): string
     {
-        if (!$this->playerStats->contains($playerStat)) {
-            $this->playerStats->add($playerStat);
-            $playerStat->setPlayer($this);
-        }
-
-        return $this;
-    }
-
-    public function removePlayerStat(PlayerStats $playerStat): static
-    {
-        if ($this->playerStats->removeElement($playerStat)) {
-            // set the owning side to null (unless already changed)
-            if ($playerStat->getPlayer() === $this) {
-                $playerStat->setPlayer(null);
-            }
-        }
-
-        return $this;
+        return $this->nickname ?? trim(($this->firstName ?? '').' '.($this->lastName ?? ''));
     }
 }

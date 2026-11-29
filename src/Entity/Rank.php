@@ -9,108 +9,78 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use App\Repository\RankRepository;
+use App\State\RankProcessor;
+use App\Validator\NoOverlappingRank;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Ramsey\Uuid\Doctrine\UuidGenerator;
 use Ramsey\Uuid\UuidInterface;
-use Symfony\Component\Serializer\Annotation\Groups;
+use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Table(name: 'ranks')]
 #[ORM\Entity(repositoryClass: RankRepository::class)]
-#[ApiResource(operations: [
-    new GetCollection(
-        uriTemplate: '/ranks',
-        normalizationContext: ['groups' => ['rank:getAll']],
-    ),
-    new Get(
-        uriTemplate: '/ranks/{id}',
-        normalizationContext: ['groups' => ['rank:get']],
-    ),
-    new Post(
-        uriTemplate: '/ranks',
-        denormalizationContext: ['groups' => ['rank:post']],
-    ),
-    new Patch(
-        uriTemplate: '/ranks/{id}',
-        denormalizationContext: ['groups' => ['rank:patch']],
-    ),
-    new Delete(
-        uriTemplate: '/ranks/{id}',
-        normalizationContext: ['groups' => ['rank:delete']],
-    ),
-])]
+#[NoOverlappingRank]
+#[ApiResource(
+    operations: [
+        new GetCollection(),
+        new Get(),
+        new Post(security: "is_granted('ROLE_ADMIN')", processor: RankProcessor::class),
+        new Patch(security: "is_granted('ROLE_ADMIN')", processor: RankProcessor::class),
+        new Delete(security: "is_granted('ROLE_ADMIN')", processor: RankProcessor::class),
+    ],
+    normalizationContext: ['groups' => ['rank:read']],
+    denormalizationContext: ['groups' => ['rank:write']],
+    order: ['minPoints' => 'ASC'],
+)]
 class Rank
 {
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]
     #[ORM\CustomIdGenerator(class: UuidGenerator::class)]
-    #[Groups([
-        'rank:getAll',
-        'rank:get',
-        'player:get',
-    ])]
+    #[Groups(['rank:read', 'player:item'])]
     private ?UuidInterface $id = null;
 
     #[ORM\Column(length: 255)]
-    #[Groups([
-        'rank:getAll',
-        'rank:get',
-        'player:get',
-    ])]
+    #[Groups(['rank:read', 'rank:write', 'player:item'])]
+    #[Assert\NotBlank(message: 'Le nom du rang est obligatoire.')]
+    #[Assert\Length(max: 100)]
     private ?string $name = null;
 
     #[ORM\Column(length: 255, nullable: true)]
-    #[Groups([
-        'rank:getAll',
-        'rank:get',
-        'player:get',
-    ])]
+    #[Groups(['rank:read', 'rank:write'])]
+    #[Assert\Length(max: 255)]
     private ?string $description = null;
 
     #[ORM\OneToOne(inversedBy: 'rank', cascade: ['persist', 'remove'])]
-    #[Groups([
-        'rank:getAll',
-        'rank:get',
-        'player:get',
-    ])]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    #[Groups(['rank:read', 'player:item'])]
     private ?File $image = null;
 
     #[ORM\Column]
-    #[Groups([
-        'rank:getAll',
-        'rank:get',
-        'player:get',
-    ])]
+    #[Groups(['rank:read', 'rank:write', 'player:item'])]
+    #[Assert\NotNull]
+    #[Assert\PositiveOrZero]
     private ?int $minPoints = null;
 
     #[ORM\Column]
-    #[Groups([
-        'rank:getAll',
-        'rank:get',
-        'player:get',
-    ])]
+    #[Groups(['rank:read', 'rank:write', 'player:item'])]
+    #[Assert\NotNull]
+    #[Assert\GreaterThanOrEqual(propertyPath: 'minPoints', message: 'maxPoints doit être supérieur ou égal à minPoints.')]
     private ?int $maxPoints = null;
 
     #[ORM\Column]
-    #[Groups([
-        'rank:getAll',
-        'rank:get',
-    ])]
-    private ?DateTime $createdDate;
+    #[Groups(['rank:read'])]
+    private DateTime $createdDate;
 
     #[ORM\Column(nullable: true)]
-    #[Groups([
-        'rank:getAll',
-        'rank:get',
-    ])]
+    #[Groups(['rank:read'])]
     private ?DateTime $editedDate = null;
 
-    /**
-     * @var Collection<int, PlayerStats>
-     */
+    /** @var Collection<int, PlayerStats> */
     #[ORM\OneToMany(targetEntity: PlayerStats::class, mappedBy: 'rank')]
     private Collection $playerStats;
 
@@ -132,7 +102,7 @@ class Rank
 
     public function setName(string $name): static
     {
-        $this->name = $name;
+        $this->name = trim($name);
         $this->editedDate = new DateTime();
 
         return $this;
@@ -190,16 +160,9 @@ class Rank
         return $this;
     }
 
-    public function getCreatedDate(): ?DateTime
+    public function getCreatedDate(): DateTime
     {
         return $this->createdDate;
-    }
-
-    public function setCreatedDate(DateTime $createdDate): static
-    {
-        $this->createdDate = $createdDate;
-
-        return $this;
     }
 
     public function getEditedDate(): ?DateTime
@@ -207,40 +170,9 @@ class Rank
         return $this->editedDate;
     }
 
-    public function setEditedDate(?DateTime $editedDate): static
-    {
-        $this->editedDate = $editedDate;
-
-        return $this;
-    }
-
-    /**
-     * @return Collection<int, PlayerStats>
-     */
+    /** @return Collection<int, PlayerStats> */
     public function getPlayerStats(): Collection
     {
         return $this->playerStats;
-    }
-
-    public function addPlayerStat(PlayerStats $playerStat): static
-    {
-        if (!$this->playerStats->contains($playerStat)) {
-            $this->playerStats->add($playerStat);
-            $playerStat->setRank($this);
-        }
-
-        return $this;
-    }
-
-    public function removePlayerStat(PlayerStats $playerStat): static
-    {
-        if ($this->playerStats->removeElement($playerStat)) {
-            // set the owning side to null (unless already changed)
-            if ($playerStat->getRank() === $this) {
-                $playerStat->setRank(null);
-            }
-        }
-
-        return $this;
     }
 }

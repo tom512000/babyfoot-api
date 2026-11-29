@@ -1,7 +1,19 @@
 api_platform:
-    title: Hello API Platform
-    version: 1.0.0
+    title: Babyfoot API
+    description: |
+        Lecture publique. Écriture : jeton JWT dans l'en-tête `Authorization: Bearer <jeton>`.
+        - Membre : `POST /api/auth/code {"code": "..."}`
+        - Admin : `POST /api/auth/login {"username": "...", "password": "..."}`
+        Les PATCH attendent `Content-Type: application/merge-patch+json`.
+    version: 2.0.0
     defaults:
         stateless: true
         cache_headers:
             vary: ['Content-Type', 'Authorization', 'Origin']
+        pagination_client_items_per_page: true
+        pagination_maximum_items_per_page: 200
+    swagger:
+        api_keys:
+            JWT:
+                name: Authorization
+                type: header

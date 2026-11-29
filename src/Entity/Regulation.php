@@ -15,93 +15,56 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Ramsey\Uuid\Doctrine\UuidGenerator;
 use Ramsey\Uuid\UuidInterface;
-use Symfony\Component\Serializer\Annotation\Groups;
+use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Table(name: 'regulations')]
 #[ORM\Entity(repositoryClass: RegulationRepository::class)]
-#[ApiResource(operations: [
-    new GetCollection(
-        uriTemplate: '/regulations',
-        normalizationContext: ['groups' => ['regulation:getAll']],
-    ),
-    new Get(
-        uriTemplate: '/regulations/{id}',
-        normalizationContext: ['groups' => ['regulation:get']],
-    ),
-    new Post(
-        uriTemplate: '/regulations',
-        denormalizationContext: ['groups' => ['regulation:post']],
-    ),
-    new Patch(
-        uriTemplate: '/regulations/{id}',
-        denormalizationContext: ['groups' => ['regulation:patch']],
-    ),
-    new Delete(
-        uriTemplate: '/regulations/{id}',
-        normalizationContext: ['groups' => ['regulation:delete']],
-    ),
-])]
+#[ApiResource(
+    operations: [
+        new GetCollection(),
+        new Get(),
+        new Post(security: "is_granted('ROLE_ADMIN')"),
+        new Patch(security: "is_granted('ROLE_ADMIN')"),
+        new Delete(security: "is_granted('ROLE_ADMIN')"),
+    ],
+    normalizationContext: ['groups' => ['regulation:read']],
+    denormalizationContext: ['groups' => ['regulation:write']],
+)]
 class Regulation
 {
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]
     #[ORM\CustomIdGenerator(class: UuidGenerator::class)]
-    #[Groups([
-        'regulation:getAll',
-        'regulation:get',
-        'game_match:getAll',
-        'game_match:get',
-    ])]
+    #[Groups(['regulation:read', 'game_match:read'])]
     private ?UuidInterface $id = null;
 
     #[ORM\Column(length: 255)]
-    #[Groups([
-        'regulation:getAll',
-        'regulation:get',
-        'game_match:getAll',
-        'game_match:get',
-    ])]
+    #[Groups(['regulation:read', 'regulation:write', 'game_match:read'])]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
     private ?string $name = null;
 
     #[ORM\Column(length: 255, nullable: true)]
-    #[Groups([
-        'regulation:getAll',
-        'regulation:get',
-        'game_match:getAll',
-        'game_match:get',
-    ])]
+    #[Groups(['regulation:read', 'regulation:write'])]
+    #[Assert\Length(max: 255)]
     private ?string $description = null;
 
-    /**
-     * @var Collection<int, Rule>
-     */
+    /** @var Collection<int, Rule> */
     #[ORM\ManyToMany(targetEntity: Rule::class, inversedBy: 'regulations')]
-    #[Groups([
-        'regulation:getAll',
-        'regulation:get',
-        'game_match:getAll',
-        'game_match:get',
-    ])]
+    #[Groups(['regulation:read', 'regulation:write'])]
     private Collection $rules;
 
     #[ORM\Column]
-    #[Groups([
-        'regulation:getAll',
-        'regulation:get',
-    ])]
-    private ?DateTime $createdDate;
+    #[Groups(['regulation:read'])]
+    private DateTime $createdDate;
 
     #[ORM\Column(nullable: true)]
-    #[Groups([
-        'regulation:getAll',
-        'regulation:get',
-    ])]
+    #[Groups(['regulation:read'])]
     private ?DateTime $editedDate = null;
 
-    /**
-     * @var Collection<int, GameMatch>
-     */
+    /** @var Collection<int, GameMatch> */
     #[ORM\OneToMany(targetEntity: GameMatch::class, mappedBy: 'regulation')]
     private Collection $gameMatches;
 
@@ -143,9 +106,7 @@ class Regulation
         return $this;
     }
 
-    /**
-     * @return Collection<int, Rule>
-     */
+    /** @return Collection<int, Rule> */
     public function getRules(): Collection
     {
         return $this->rules;
@@ -155,6 +116,7 @@ class Regulation
     {
         if (!$this->rules->contains($rule)) {
             $this->rules->add($rule);
+            $this->editedDate = new DateTime();
         }
 
         return $this;
@@ -162,21 +124,16 @@ class Regulation
 
     public function removeRule(Rule $rule): static
     {
-        $this->rules->removeElement($rule);
+        if ($this->rules->removeElement($rule)) {
+            $this->editedDate = new DateTime();
+        }
 
         return $this;
     }
 
-    public function getCreatedDate(): ?DateTime
+    public function getCreatedDate(): DateTime
     {
         return $this->createdDate;
-    }
-
-    public function setCreatedDate(DateTime $createdDate): static
-    {
-        $this->createdDate = $createdDate;
-
-        return $this;
     }
 
     public function getEditedDate(): ?DateTime
@@ -184,40 +141,9 @@ class Regulation
         return $this->editedDate;
     }
 
-    public function setEditedDate(?DateTime $editedDate): static
-    {
-        $this->editedDate = $editedDate;
-
-        return $this;
-    }
-
-    /**
-     * @return Collection<int, GameMatch>
-     */
+    /** @return Collection<int, GameMatch> */
     public function getGameMatches(): Collection
     {
         return $this->gameMatches;
-    }
-
-    public function addGameMatch(GameMatch $gameMatch): static
-    {
-        if (!$this->gameMatches->contains($gameMatch)) {
-            $this->gameMatches->add($gameMatch);
-            $gameMatch->setRegulation($this);
-        }
-
-        return $this;
-    }
-
-    public function removeGameMatch(GameMatch $gameMatch): static
-    {
-        if ($this->gameMatches->removeElement($gameMatch)) {
-            // set the owning side to null (unless already changed)
-            if ($gameMatch->getRegulation() === $this) {
-                $gameMatch->setRegulation(null);
-            }
-        }
-
-        return $this;
     }
 }
