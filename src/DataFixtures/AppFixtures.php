@@ -3,150 +3,95 @@
 namespace App\DataFixtures;
 
 use App\Entity\AccessCode;
-use App\Entity\File;
-use App\Entity\Player;
-use App\Entity\Rank;
 use App\Entity\GameMatch;
-use App\Entity\GameMatchMode;
-use App\Entity\PlayerStats;
+use App\Entity\Player;
 use App\Entity\Regulation;
 use App\Entity\Rule;
+use App\Entity\User;
+use App\Install\DefaultData;
+use App\Ranking\StatsUpdater;
+use App\Security\AccessCodeHasher;
+use DateTime;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 use Faker\Factory;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 class AppFixtures extends Fixture
 {
+    public const ADMIN_USERNAME = 'admin';
+    public const ADMIN_PASSWORD = 'admin-babyfoot';
+    public const ACCESS_CODE = 'BABYFOOT';
+
+    public function __construct(
+        private readonly UserPasswordHasherInterface $passwordHasher,
+        private readonly AccessCodeHasher $codeHasher,
+        private readonly DefaultData $defaults,
+        private readonly StatsUpdater $stats,
+    ) {
+    }
+
+    /**
+     * Démo : admin « admin / admin-babyfoot », code « BABYFOOT », 10 joueurs, 60 matchs.
+     *
+     * @param ObjectManager $manager gestionnaire d'entités
+     * @return void
+     */
     public function load(ObjectManager $manager): void
     {
         $faker = Factory::create('fr_FR');
+        $faker->seed(2026);
 
-        // 1. AccessCode
-        $code = new AccessCode();
-        $code->setCode('SECRET-CODE-123');
-        $code->setActive(true);
-        $manager->persist($code);
+        $admin = new User(self::ADMIN_USERNAME);
+        $admin->setPassword($this->passwordHasher->hashPassword($admin, self::ADMIN_PASSWORD));
+        $manager->persist($admin);
+        $manager->persist((new AccessCode())->setLabel('Code de démo')->setCodeHash($this->codeHasher->hash(self::ACCESS_CODE)));
 
-        // 2. File
-        $fileAvatar = new File();
-        $fileAvatar->setName('avatar-placeholder.png');
-        $fileAvatar->setFilePath('/uploads/avatars/avatar-placeholder.png');
-        $manager->persist($fileAvatar);
-
-        // 3. MatchModes (1v1 et 2v2)
-        $modes = [];
-        foreach ([
-            ['name' => '1v1', 'total' => 2, 'team' => 1, 'win' => 10, 'lose' => -5],
-            ['name' => '2v2', 'total' => 4, 'team' => 2, 'win' => 10, 'lose' => -5],
-        ] as $data) {
-            $mode = new GameMatchMode();
-            $mode->setName($data['name']);
-            $mode->setDescription("Mode {$data['name']}");
-            $mode->setTotalPlayerNumber($data['total']);
-            $mode->setTeamPlayerNumber($data['team']);
-            $mode->setWinPoints($data['win']);
-            $mode->setLosePoints($data['lose']);
-            $manager->persist($mode);
-            $modes[$data['name']] = $mode;
+        $modes = $this->defaults->modes();
+        foreach ([...$modes, ...$this->defaults->ranks()] as $entity) {
+            $manager->persist($entity);
         }
 
-        // 4. Ranks
-        $rankNames = [
-            ['Balle de bronze', 0, 99],
-            ['2 balles de bronze', 100, 199],
-            ['3 balles de bronze', 200, 299],
-            ['Balle d\'argent', 300, 399],
-            ['2 balles d\'argent', 400, 499],
-            ['3 balles d\'argent', 500, 599],
-            ['Balle d\'or', 600, 699],
-            ['2 balles d\'or', 700, 799],
-            ['3 balles d\'or', 800, 899],
-            ['Balle de diamant',900, 5000],
-        ];
-        $ranks = [];
-        foreach ($rankNames as [$name, $min, $max]) {
-            $r = new Rank();
-            $r->setName($name);
-            $r->setDescription("Rang {$name}");
-            $r->setMinPoints($min);
-            $r->setMaxPoints($max);
-            $manager->persist($r);
-            $ranks[] = $r;
-        }
-
-        // 5. Regulation + Rules
-        $regulation = new Regulation();
-        $regulation->setName('Règles standard');
-        $regulation->setDescription('Règles officielles internes');
-        for ($i = 0; $i < 5; $i++) {
-            $rule = new Rule();
-            $rule->setName("Règle #{$i}");
-            $rule->setDescription($faker->sentence());
-            $regulation->addRule($rule);
+        $regulation = (new Regulation())->setName('Règles standard')->setDescription('Règles officielles internes');
+        foreach (['Pissette autorisée', 'Demi interdit', 'Gamelle = -1 but', 'Roulette interdite', 'Engagement au centre'] as $i => $ruleName) {
+            $rule = (new Rule())->setName($ruleName)->setDescription($faker->sentence())->setAllowed(0 === $i % 2);
             $manager->persist($rule);
+            $regulation->addRule($rule);
         }
         $manager->persist($regulation);
 
-        // 6. Players
         $players = [];
-        for ($i = 0; $i < 10; $i++) {
-            $user = new Player();
-            $user->setFirstName($faker->firstName());
-            $user->setLastName($faker->lastName());
-            $user->setNickname(strtolower($faker->userName()));
-            if ($i === 0) {
-                $user->setAvatar($fileAvatar);
-            }
-            $manager->persist($user);
-            $players[] = $user;
-
-            // Stats
-            foreach ($modes as $mode) {
-                $stats = new PlayerStats();
-                $stats->setPlayer($user);
-                $stats->setMode($mode);
-                $initial = $faker->numberBetween(0, 500);
-                $stats->setCurrentPoints($initial);
-                // Rank
-                foreach ($ranks as $r) {
-                    if ($initial >= $r->getMinPoints() && $initial <= $r->getMaxPoints()) {
-                        $stats->setRank($r);
-                        break;
-                    }
-                }
-                $manager->persist($stats);
-            }
+        for ($i = 0; $i < 10; ++$i) {
+            $player = (new Player())
+                ->setFirstName($faker->firstName())
+                ->setLastName($faker->lastName())
+                ->setNickname(strtolower($faker->unique()->userName()));
+            $manager->persist($player);
+            $players[] = $player;
         }
 
-        // 7. GameMatches
-        for ($i = 0; $i < 20; $i++) {
-            $modeKey = array_rand($modes);
-            $mode = $modes[$modeKey];
-            $match = new GameMatch();
-            $match->setMode($mode);
-            $match->setRegulation($regulation);
-            $match->setPlayedDate($faker->dateTimeBetween('-1 month', 'now'));
-
-            $selection = $faker->randomElements($players, $mode->getTotalPlayerNumber());
+        for ($i = 0; $i < 60; ++$i) {
+            $mode = $modes[$i % \count($modes)];
             $teamSize = $mode->getTeamPlayerNumber();
-            $winners = array_slice($selection, 0, $teamSize);
-            $losers  = array_slice($selection, $teamSize, $teamSize);
+            $selection = $faker->randomElements($players, $teamSize * 2);
 
-            foreach ($winners as $p) {
-                $match->addWinner($p);
+            $match = (new GameMatch())
+                ->setMode($mode)
+                ->setRegulation($regulation)
+                ->setPlayedDate(DateTime::createFromInterface($faker->dateTimeBetween('-2 months', 'now')))
+                ->setScoreWinners(10)
+                ->setScoreLosers($faker->numberBetween(0, 9))
+                ->setCreatedBy('Fixtures');
+            foreach (\array_slice($selection, 0, $teamSize) as $player) {
+                $match->addWinner($player);
             }
-            foreach ($losers as $p) {
-                $match->addLoser($p);
+            foreach (\array_slice($selection, $teamSize) as $player) {
+                $match->addLoser($player);
             }
-
-            // Scores aléatoires
-            $match->setScoreWinners($faker->numberBetween($teamSize, 10));
-            $match->setScoreLosers($faker->numberBetween(0, $match->getScoreWinners() - 1));
-
             $manager->persist($match);
         }
 
-        // 8. Flush final
         $manager->flush();
+        $this->stats->recomputeAll();
     }
 }

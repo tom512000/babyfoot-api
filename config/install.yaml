@@ -1,0 +1,18 @@
+# Données créées par `make install` (commande app:setup), uniquement si elles n'existent pas encore.
+# Modifiables ensuite par un admin via l'API.
+
+modes:
+    - { name: '1v1', description: 'Un contre un', team_players: 1, win_points: 10, lose_points: -5 }
+    - { name: '2v2', description: 'Deux contre deux', team_players: 2, win_points: 10, lose_points: -5 }
+
+ranks:
+    - { name: 'Balle de bronze', min: 0, max: 99 }
+    - { name: '2 balles de bronze', min: 100, max: 199 }
+    - { name: '3 balles de bronze', min: 200, max: 299 }
+    - { name: "Balle d'argent", min: 300, max: 399 }
+    - { name: "2 balles d'argent", min: 400, max: 499 }
+    - { name: "3 balles d'argent", min: 500, max: 599 }
+    - { name: "Balle d'or", min: 600, max: 699 }
+    - { name: "2 balles d'or", min: 700, max: 799 }
+    - { name: "3 balles d'or", min: 800, max: 899 }
+    - { name: 'Balle de diamant', min: 900, max: 99999 }
