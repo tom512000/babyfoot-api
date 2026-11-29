@@ -1,82 +1,58 @@
-# Variables
-PHP=docker exec -it symfony-php
-COMPOSE-DEV=docker compose -f docker-compose.dev.yml
-COMPOSE-PROD=docker compose -f docker-compose.prod.yml
+COMPOSE = docker compose -f docker-compose.dev.yml
+PHP     = $(COMPOSE) exec php-dev
+CONSOLE = $(PHP) php bin/console
 
-# ------------------------------
-# Containers
-# ------------------------------
+.DEFAULT_GOAL := help
+.PHONY: help install secrets build up down restart logs bash setup fixtures admin access-code recompute migrate migration cc tests
 
-up:
-	$(COMPOSE-DEV) up -d
+help: ## Liste des commandes
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
-down:
-	$(COMPOSE-DEV) down
+install: secrets build setup ## Première installation complète
 
-build:
-	$(COMPOSE-DEV) up -d --build
+secrets: ## Génère les secrets manquants dans docker/secrets/
+	@sh docker/generate-secrets.sh
 
-up-prod:
-	$(COMPOSE-PROD) up -d
+build: ## Construit et démarre les conteneurs
+	$(COMPOSE) up -d --build --wait
 
-down-prod:
-	$(COMPOSE-DEVPROD) down
+up: ## Démarre les conteneurs
+	$(COMPOSE) up -d --wait
 
-build-prod:
-	$(COMPOSE-PROD) up -d --build
+down: ## Arrête les conteneurs
+	$(COMPOSE) down
 
-install: 
-	$(COMPOSE-DEV) up -d
-	$(PHP) composer install
-	$(PHP) php bin/console doctrine:migrations:migrate --no-interaction
-	$(PHP) php bin/console doctrine:fixtures:load --no-interaction
-	$(PHP) php bin/console cache:clear
+restart: down up ## Redémarre les conteneurs
 
-jwt:
-	$(PHP) php bin/console lexik:jwt:generate-keypair --overwrite
+logs: ## Suit les logs
+	$(COMPOSE) logs -f
 
-restart: down up
-
-logs:
-	$(COMPOSE-DEV) logs -f
-
-logs-prod:
-	$(COMPOSE-PROD) logs -f
-
-bash:
+bash: ## Shell dans le conteneur PHP
 	$(PHP) bash
 
-# ------------------------------
-# Symfony / Doctrine
-# ------------------------------
+setup: ## Crée modes, rangs, premier admin et premier code (si absents)
+	$(CONSOLE) app:setup
 
-cc:
-	$(PHP) php bin/console cache:clear
+fixtures: ## Remplace la base par des données de démo
+	$(CONSOLE) doctrine:fixtures:load --no-interaction
 
-migrate:
-	$(PHP) php bin/console doctrine:migrations:migrate --no-interaction
+admin: ## Crée un admin : make admin name=alice
+	$(CONSOLE) app:admin:create $(name)
 
-migration:
-	$(PHP) php bin/console make:migration
+access-code: ## Crée un code d'accès : make access-code label="Bureau"
+	$(CONSOLE) app:access-code:create "$(label)"
 
-migration-diff:
-	$(PHP) php bin/console doctrine:migrations:diff
+recompute: ## Recalcule points et rangs
+	$(CONSOLE) app:stats:recompute
 
-fixtures:
-	$(PHP) php bin/console doctrine:fixtures:load --no-interaction
+migrate: ## Applique les migrations
+	$(CONSOLE) doctrine:migrations:migrate --no-interaction
 
-db-create:
-	$(PHP) php bin/console doctrine:database:create --if-not-exists
+migration: ## Génère une migration depuis les entités
+	$(CONSOLE) doctrine:migrations:diff
 
-db-drop:
-	$(PHP) php bin/console doctrine:database:drop --force --if-exists
+cc: ## Vide le cache
+	$(CONSOLE) cache:clear
 
-# ------------------------------
-# Quality of life
-# ------------------------------
-
-cs-fix:
-	$(PHP) vendor/bin/php-cs-fixer fix
-
-tests:
+tests: ## Lance les tests
 	$(PHP) php bin/phpunit

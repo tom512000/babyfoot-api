@@ -1,23 +1,32 @@
-# Dockerfile
 FROM php:8.2-fpm
 
-# Installer dépendances système utiles à Symfony et ses bundles
-RUN apt-get update && apt-get install -y \
-    git unzip libpq-dev libzip-dev zlib1g-dev curl \
-    && docker-php-ext-install pdo pdo_pgsql zip \
-    && docker-php-ext-enable opcache
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git unzip libpq-dev libzip-dev \
+    && docker-php-ext-install pdo_pgsql zip opcache \
+    && rm -rf /var/lib/apt/lists/*
 
-# Config OPcache (perfs Symfony)
-RUN echo "opcache.enable=1\n\
-    opcache.enable_cli=1\n\
-    opcache.memory_consumption=256\n\
-    opcache.interned_strings_buffer=16\n\
-    opcache.max_accelerated_files=20000\n\
-    opcache.validate_timestamps=1\n\
-    opcache.revalidate_freq=2" > /usr/local/etc/php/conf.d/opcache.ini
+RUN { \
+        echo 'opcache.enable=1'; \
+        echo 'opcache.memory_consumption=256'; \
+        echo 'opcache.interned_strings_buffer=16'; \
+        echo 'opcache.max_accelerated_files=20000'; \
+        echo 'opcache.validate_timestamps=1'; \
+        echo 'opcache.revalidate_freq=2'; \
+        echo 'realpath_cache_size=4096K'; \
+        echo 'realpath_cache_ttl=600'; \
+        echo 'upload_max_filesize=3M'; \
+        echo 'post_max_size=4M'; \
+    } > /usr/local/etc/php/conf.d/babyfoot.ini \
+    && echo 'clear_env = no' >> /usr/local/etc/php-fpm.d/zz-docker.conf
 
-# Installer Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-# Travailler dans le dossier projet
+COPY docker/entrypoint.sh /usr/local/bin/babyfoot-entrypoint
+RUN sed -i 's/\r$//' /usr/local/bin/babyfoot-entrypoint && chmod +x /usr/local/bin/babyfoot-entrypoint
+
 WORKDIR /var/www/html
+
+HEALTHCHECK --interval=5s --timeout=3s --start-period=600s --retries=3 CMD test -f /tmp/babyfoot-ready
+
+ENTRYPOINT ["babyfoot-entrypoint"]
+CMD ["php-fpm"]
