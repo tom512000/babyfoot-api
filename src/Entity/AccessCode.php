@@ -9,72 +9,79 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use App\Repository\AccessCodeRepository;
+use App\State\AccessCodeProcessor;
 use DateTime;
+use DateTimeInterface;
 use Doctrine\ORM\Mapping as ORM;
 use Ramsey\Uuid\Doctrine\UuidGenerator;
 use Ramsey\Uuid\UuidInterface;
-use Symfony\Component\Serializer\Annotation\Groups;
+use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Serializer\Attribute\SerializedName;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Table(name: 'access_code')]
+#[ORM\UniqueConstraint(name: 'uniq_access_code_code_hash', columns: ['code_hash'])]
 #[ORM\Entity(repositoryClass: AccessCodeRepository::class)]
-#[ApiResource(operations: [
-    new GetCollection(
-        uriTemplate: '/access_codes',
-        normalizationContext: ['groups' => ['access_code:getAll']],
-    ),
-    new Get(
-        uriTemplate: '/access_codes/{id}',
-        normalizationContext: ['groups' => ['access_code:get']],
-    ),
-    new Post(
-        uriTemplate: '/access_codes',
-        denormalizationContext: ['groups' => ['access_code:post']],
-    ),
-    new Patch(
-        uriTemplate: '/access_codes/{id}',
-        denormalizationContext: ['groups' => ['access_code:patch']],
-    ),
-    new Delete(
-        uriTemplate: '/access_codes/{id}',
-        normalizationContext: ['groups' => ['access_code:delete']],
-    ),
-])]
+#[ApiResource(
+    operations: [
+        new GetCollection(),
+        new Get(),
+        new Post(
+            normalizationContext: ['groups' => ['access_code:read', 'access_code:created']],
+            processor: AccessCodeProcessor::class,
+        ),
+        new Patch(processor: AccessCodeProcessor::class),
+        new Delete(),
+    ],
+    normalizationContext: ['groups' => ['access_code:read']],
+    denormalizationContext: ['groups' => ['access_code:write']],
+    order: ['createdDate' => 'DESC'],
+    security: "is_granted('ROLE_ADMIN')",
+)]
 class AccessCode
 {
+    public const IDENTIFIER_PREFIX = 'access-code:';
+
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]
     #[ORM\CustomIdGenerator(class: UuidGenerator::class)]
-    #[Groups([
-        'access_code:getAll',
-        'access_code:get',
-    ])]
+    #[Groups(['access_code:read'])]
     private ?UuidInterface $id = null;
 
-    #[ORM\Column(length: 20, unique: true)]
-    #[Groups([
-        'access_code:getAll',
-        'access_code:get',
-    ])]
-    private ?string $code = null;
+    #[ORM\Column(length: 100)]
+    #[Groups(['access_code:read', 'access_code:write'])]
+    #[Assert\NotBlank(message: 'Donnez un libellé au code (ex. « Bureau Paris »).')]
+    #[Assert\Length(max: 100)]
+    private ?string $label = null;
+
+    #[ORM\Column(length: 64)]
+    private ?string $codeHash = null;
+
+    #[Groups(['access_code:write', 'access_code:created'])]
+    #[SerializedName('code')]
+    #[Assert\Length(min: 6, max: 64, minMessage: 'Le code doit contenir au moins {{ limit }} caractères.')]
+    #[Assert\Regex(pattern: '/^[A-Za-z0-9 -]+$/', message: 'Le code ne peut contenir que des lettres, des chiffres, des espaces et des tirets.')]
+    private ?string $plainCode = null;
 
     #[ORM\Column]
-    #[Groups([
-        'access_code:getAll',
-        'access_code:get',
-    ])]
-    private ?bool $active = false;
-
-    #[ORM\Column]
-    #[Groups([
-        'access_code:getAll',
-    ])]
-    private ?DateTime $createdDate;
+    #[Groups(['access_code:read', 'access_code:write'])]
+    private bool $active = true;
 
     #[ORM\Column(nullable: true)]
-    #[Groups([
-        'access_code:getAll',
-    ])]
+    #[Groups(['access_code:read', 'access_code:write'])]
+    private ?DateTime $expiresAt = null;
+
+    #[ORM\Column(nullable: true)]
+    #[Groups(['access_code:read'])]
+    private ?DateTime $lastUsedAt = null;
+
+    #[ORM\Column]
+    #[Groups(['access_code:read'])]
+    private DateTime $createdDate;
+
+    #[ORM\Column(nullable: true)]
+    #[Groups(['access_code:read'])]
     private ?DateTime $editedDate = null;
 
     public function __construct()
@@ -87,20 +94,45 @@ class AccessCode
         return $this->id;
     }
 
-    public function getCode(): ?string
+    public function getLabel(): ?string
     {
-        return $this->code;
+        return $this->label;
     }
 
-    public function setCode(string $code): static
+    public function setLabel(string $label): static
     {
-        $this->code = $code;
+        $this->label = $label;
         $this->editedDate = new DateTime();
 
         return $this;
     }
 
-    public function isActive(): ?bool
+    public function getCodeHash(): ?string
+    {
+        return $this->codeHash;
+    }
+
+    public function setCodeHash(string $codeHash): static
+    {
+        $this->codeHash = $codeHash;
+        $this->editedDate = new DateTime();
+
+        return $this;
+    }
+
+    public function getPlainCode(): ?string
+    {
+        return $this->plainCode;
+    }
+
+    public function setPlainCode(?string $plainCode): static
+    {
+        $this->plainCode = $plainCode;
+
+        return $this;
+    }
+
+    public function isActive(): bool
     {
         return $this->active;
     }
@@ -113,27 +145,49 @@ class AccessCode
         return $this;
     }
 
-    public function getCreatedDate(): ?DateTime
+    public function getExpiresAt(): ?DateTime
     {
-        return $this->createdDate;
+        return $this->expiresAt;
     }
 
-    public function setCreatedDate(DateTime $createdDate): static
+    public function setExpiresAt(?DateTime $expiresAt): static
     {
-        $this->createdDate = $createdDate;
+        $this->expiresAt = $expiresAt;
+        $this->editedDate = new DateTime();
 
         return $this;
+    }
+
+    public function getLastUsedAt(): ?DateTime
+    {
+        return $this->lastUsedAt;
+    }
+
+    public function markUsed(DateTime $at): static
+    {
+        $this->lastUsedAt = $at;
+
+        return $this;
+    }
+
+    /**
+     * Indique si le code permet de se connecter.
+     *
+     * @param DateTimeInterface $now instant de référence
+     * @return bool
+     */
+    public function isUsable(DateTimeInterface $now): bool
+    {
+        return $this->active && (null === $this->expiresAt || $this->expiresAt > $now);
+    }
+
+    public function getCreatedDate(): DateTime
+    {
+        return $this->createdDate;
     }
 
     public function getEditedDate(): ?DateTime
     {
         return $this->editedDate;
-    }
-
-    public function setEditedDate(?DateTime $editedDate): static
-    {
-        $this->editedDate = $editedDate;
-
-        return $this;
     }
 }

@@ -1,4 +1,17 @@
 lexik_jwt_authentication:
-    secret_key: '%env(resolve:JWT_SECRET_KEY)%'
-    public_key: '%env(resolve:JWT_PUBLIC_KEY)%'
-    pass_phrase: '%env(JWT_PASSPHRASE)%'
+    secret_key: '%kernel.project_dir%/config/jwt/private.pem'
+    public_key: '%kernel.project_dir%/config/jwt/public.pem'
+    pass_phrase: '%env(trim:file:JWT_PASSPHRASE_FILE)%'
+    token_ttl: 28800
+    api_platform:
+        check_path: /api/auth/login
+        username_path: username
+        password_path: password
+
+when@test:
+    lexik_jwt_authentication:
+        secret_key: '%env(JWT_TEST_SECRET)%'
+        public_key: ~
+        pass_phrase: ''
+        encoder:
+            signature_algorithm: HS256
