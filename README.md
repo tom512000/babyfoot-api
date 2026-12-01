@@ -71,7 +71,7 @@ Le VPS (`vps-93991c4a.vps.ovh.net`) a un Caddy système sur les ports 80/443 qui
 └── babyfoot-frontend/  branche prod
 ```
 
-1. DNS (Cloudflare) : `A babyfoot → 51.255.35.230`, en « DNS only ». Derrière le proxy Cloudflare, l'API ne verrait que les adresses de Cloudflare et les limites de connexion seraient partagées entre visiteurs.
+1. DNS (Cloudflare) : `A babyfoot → 51.255.35.230`, en « Proxied » comme les autres sous-domaines. Le bloc Caddy de l'étape 4 rend à l'API l'adresse réelle du visiteur.
 2. Code : chaque dépôt suit `origin/prod` avec sa propre clé, à déclarer dans GitHub → Settings → Deploy keys (lecture seule) :
 
 ```bash
@@ -95,11 +95,23 @@ sudo docker compose -f docker-compose.prod.yml --env-file .env.production exec p
 
 ```caddyfile
 babyfoot.tomsikora.dev {
-	reverse_proxy 127.0.0.1:8095
+	@cloudflare remote_ip 173.245.48.0/20 103.21.244.0/22 … 2c0f:f248::/32
+
+	handle @cloudflare {
+		reverse_proxy 127.0.0.1:8095 {
+			header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+		}
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:8095
+	}
 
 	header -Server
 }
 ```
+
+Derrière Cloudflare, Caddy ne voit que l'adresse de Cloudflare : l'adresse du visiteur est reprise de `CF-Connecting-IP`, uniquement pour les requêtes venant des plages de Cloudflare (liste complète sur https://www.cloudflare.com/ips, à reporter si elle change). Une requête envoyée directement au serveur avec cet en-tête falsifié garde sa propre adresse.
 
 Sur une machine sans autre site, Caddy peut faire le TLS lui-même : `SITE_ADDRESS=babyfoot.tomsikora.dev`, `HTTP_BIND=80`, `HTTPS_BIND=443` dans `.env.production`.
 
