@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c6fa32c1b6a85b68f8e404deb2b1cbe4",
+    "content-hash": "6479b851f31a5aa31419a287dcad9571",
     "packages": [
         {
             "name": "api-platform/doctrine-common",
@@ -766,6 +766,82 @@
                 "source": "https://github.com/api-platform/openapi/tree/v4.4.10"
             },
             "time": "2026-10-19T07:40:02+00:00"
+        },
+        {
+            "name": "api-platform/ramsey-uuid",
+            "version": "v4.4.10",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/api-platform/ramsey-uuid.git",
+                "reference": "26144f35e972c62d77bda192b136912401519170"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/api-platform/ramsey-uuid/zipball/26144f35e972c62d77bda192b136912401519170",
+                "reference": "26144f35e972c62d77bda192b136912401519170",
+                "shasum": ""
+            },
+            "require": {
+                "api-platform/metadata": "^4.4",
+                "php": ">=8.2",
+                "symfony/serializer": "^7.4 || ^8.0"
+            },
+            "require-dev": {
+                "phpspec/prophecy-phpunit": "^2.2",
+                "phpunit/phpunit": "^11.5 || ^12.2",
+                "ramsey/uuid": "^4.7",
+                "ramsey/uuid-doctrine": "^2.0",
+                "symfony/type-info": "^7.4 || ^8.0"
+            },
+            "type": "library",
+            "extra": {
+                "thanks": {
+                    "url": "https://github.com/api-platform/api-platform",
+                    "name": "api-platform/api-platform"
+                },
+                "symfony": {
+                    "require": "^7.4 || ^8.0"
+                },
+                "branch-alias": {
+                    "dev-3.4": "3.4.x-dev",
+                    "dev-4.1": "4.1.x-dev",
+                    "dev-4.2": "4.2.x-dev",
+                    "dev-main": "4.4.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "ApiPlatform\\RamseyUuid\\": ""
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Kévin Dunglas",
+                    "email": "kevin@dunglas.fr",
+                    "homepage": "https://dunglas.fr"
+                },
+                {
+                    "name": "API Platform Community",
+                    "homepage": "https://api-platform.com/community/contributors"
+                }
+            ],
+            "description": "API Platform RamseyUuid bridge",
+            "homepage": "https://api-platform.com",
+            "keywords": [
+                "api",
+                "graphql",
+                "rest",
+                "uuid"
+            ],
+            "support": {
+                "source": "https://github.com/api-platform/ramsey-uuid/tree/v4.4.10"
+            },
+            "time": "2026-09-16T09:03:39+00:00",
+            "published-time": "2026-11-20T11:57:52+00:00"
         },
         {
             "name": "api-platform/serializer",
@@ -10894,5 +10970,5 @@
     "platform-overrides": {
         "php": "8.2.0"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

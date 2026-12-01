@@ -127,6 +127,16 @@ final class GameMatchTest extends ApiTestCase
         self::assertSame(400, $status);
     }
 
+    public function testMalformedModeIriIsRejected(): void
+    {
+        $payload = $this->payload([$this->alice], [$this->bob]);
+        $payload['mode'] = '/api/game_match_modes/not-a-uuid';
+
+        [$status] = $this->request('POST', '/api/game_matches', $payload, $this->memberToken());
+
+        self::assertSame(400, $status);
+    }
+
     public function testAdminCorrectsAMatchAndStatsFollow(): void
     {
         $match = $this->createMatch($this->mode, [$this->alice], [$this->bob]);

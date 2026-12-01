@@ -2,10 +2,30 @@
 
 namespace App\Tests\Functional;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Routing\RouterInterface;
 
 final class RoutesTest extends ApiTestCase
 {
+    /** @return iterable<string, array{0: string, 1: string}> */
+    public static function malformedIdentifierProvider(): iterable
+    {
+        foreach (['players', 'game_match_modes', 'game_matches', 'ranks', 'files', 'regulations', 'rules', 'access_codes'] as $resource) {
+            yield 'GET '.$resource => ['GET', '/api/'.$resource.'/not-a-uuid'];
+        }
+        yield 'GET leaderboard' => ['GET', '/api/game_match_modes/not-a-uuid/leaderboard'];
+        yield 'PATCH players' => ['PATCH', '/api/players/not-a-uuid'];
+        yield 'DELETE players' => ['DELETE', '/api/players/not-a-uuid'];
+    }
+
+    #[DataProvider('malformedIdentifierProvider')]
+    public function testMalformedIdentifierIsNotFound(string $method, string $uri): void
+    {
+        [$status] = $this->request($method, $uri, 'PATCH' === $method ? ['firstName' => 'A'] : null, $this->adminToken());
+
+        self::assertSame(404, $status);
+    }
+
     public function testExpectedRoutesAreRegistered(): void
     {
         $routes = static::getContainer()->get(RouterInterface::class)->getRouteCollection();
