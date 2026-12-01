@@ -1,6 +1,8 @@
 framework:
     secret: '%env(trim:file:APP_SECRET_FILE)%'
     session: false
+    trusted_proxies: '%env(TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-port']
 
     rate_limiter:
         access_code_login:
