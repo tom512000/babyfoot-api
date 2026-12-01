@@ -60,54 +60,48 @@ Une seule origine : le service `web` (Caddy) sert le front construit depuis `../
 | `db` | PostgreSQL, aucun port publié |
 | `backup` | dump de la base et archive des images toutes les 24 h, relus avant d'être gardés (14 conservés) |
 
-### Première installation sur le VPS
+### Installation sur le VPS
 
-1. DNS : un enregistrement `A` `babyfoot` vers l'IP du VPS.
-2. Créer la branche de déploiement dans les deux dépôts : `git push origin main:prod`.
-3. Sur le VPS, cloner les deux dépôts côte à côte (dépôts privés : clé de déploiement en lecture) :
+Le VPS (`vps-93991c4a.vps.ovh.net`) a un Caddy système sur les ports 80/443 qui sert les sous-domaines de `tomsikora.dev`. Babyfoot y est installé à part, et Docker s'y lance avec `sudo` :
 
-```bash
-sudo mkdir -p /opt/apps/babyfoot && sudo chown "$USER" /opt/apps/babyfoot
-cd /opt/apps/babyfoot
-git clone -b prod https://github.com/tom512000/babyfoot-api.git
-git clone -b prod https://github.com/tom512000/babyfoot-frontend.git
-cd babyfoot-api
-sh docker/generate-secrets.sh
-cp .env.production.example .env.production
-docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build --wait
-docker compose -f docker-compose.prod.yml --env-file .env.production exec php php bin/console app:setup
+```
+/opt/apps/babyfoot/
+├── .ssh/               clés de déploiement en lecture seule (api_deploy, front_deploy) et known_hosts GitHub
+├── babyfoot-api/       branche prod, .env.production, docker/secrets/
+└── babyfoot-frontend/  branche prod
 ```
 
-`app:setup` affiche une seule fois le mot de passe du premier admin et le premier code d'accès. Avec `make` installé : `make prod-deploy`, `make prod-setup`, `make prod-admin name=…`, `make prod-access-code label=…`.
+1. DNS (Cloudflare) : `A babyfoot → 51.255.35.230`, en « DNS only ». Derrière le proxy Cloudflare, l'API ne verrait que les adresses de Cloudflare et les limites de connexion seraient partagées entre visiteurs.
+2. Code : chaque dépôt suit `origin/prod` avec sa propre clé, à déclarer dans GitHub → Settings → Deploy keys (lecture seule) :
 
-4. Brancher le sous-domaine sur le reverse proxy TLS du VPS. Par défaut, `web` n'écoute qu'en HTTP sur `127.0.0.1:8095`.
+```bash
+git -C babyfoot-api config core.sshCommand "ssh -i /opt/apps/babyfoot/.ssh/api_deploy -o IdentitiesOnly=yes -o UserKnownHostsFile=/opt/apps/babyfoot/.ssh/known_hosts"
+```
 
-Caddy :
+3. Stack :
+
+```bash
+cd /opt/apps/babyfoot/babyfoot-api
+sh docker/generate-secrets.sh
+cp .env.production.example .env.production
+sudo install -d -o 70 -g 70 -m 700 /var/backups/babyfoot
+sudo docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build --wait
+sudo docker compose -f docker-compose.prod.yml --env-file .env.production exec php php bin/console app:setup
+```
+
+`app:setup` affiche une seule fois le mot de passe du premier admin et le premier code d'accès. Ensuite : `app:admin:create <nom>` et `app:access-code:create "<libellé>"` (ou `make prod-*` sur une machine où l'utilisateur est dans le groupe `docker`).
+
+4. Caddy système : `web` n'écoute qu'en HTTP sur `127.0.0.1:8095`. Bloc ajouté à `/etc/caddy/Caddyfile`, puis `sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy` :
 
 ```caddyfile
 babyfoot.tomsikora.dev {
 	reverse_proxy 127.0.0.1:8095
+
+	header -Server
 }
 ```
 
-nginx, puis `sudo certbot --nginx -d babyfoot.tomsikora.dev` :
-
-```nginx
-server {
-    listen 80;
-    server_name babyfoot.tomsikora.dev;
-    client_max_body_size 4m;
-
-    location / {
-        proxy_pass http://127.0.0.1:8095;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-```
-
-Si rien d'autre n'occupe les ports 80/443, Caddy peut faire le TLS lui-même : `SITE_ADDRESS=babyfoot.tomsikora.dev`, `HTTP_BIND=80`, `HTTPS_BIND=443` dans `.env.production`.
+Sur une machine sans autre site, Caddy peut faire le TLS lui-même : `SITE_ADDRESS=babyfoot.tomsikora.dev`, `HTTP_BIND=80`, `HTTPS_BIND=443` dans `.env.production`.
 
 ### Déployer
 
@@ -115,7 +109,15 @@ Si rien d'autre n'occupe les ports 80/443, Caddy peut faire le TLS lui-même : `
 git push origin main:prod
 ```
 
-Dans l'un ou l'autre dépôt. GitHub Actions (`.github/workflows/deploy-prod.yml`) se connecte en SSH au VPS, aligne le dépôt sur `origin/prod` et reconstruit les images : toute la stack depuis l'API, seulement `web` depuis le front. À configurer une fois dans chaque dépôt, environnement `production` : secrets `VPS_SSH_KEY` (clé privée sans passphrase) et `VPS_KNOWN_HOSTS` (`ssh-keyscan vps-93991c4a.vps.ovh.net`).
+Dans l'un ou l'autre dépôt. Le workflow `.github/workflows/deploy-prod.yml` ouvre une session SSH avec la clé `github-actions-babyfoot`, qui ne peut lancer qu'une commande, fixée dans `~/.ssh/authorized_keys` du VPS :
+
+```
+restrict,command="sudo /usr/local/bin/deploy-babyfoot" ssh-ed25519 AAAA… github-actions-babyfoot
+```
+
+Ce script (`docker/deploy-babyfoot.sh`) aligne les deux dépôts sur `origin/prod` et reconstruit la stack. Ce qui tourne en root ne dépend donc pas du contenu du dépôt : après une modification du script, le réinstaller à la main avec `sudo install -m 755 docker/deploy-babyfoot.sh /usr/local/bin/deploy-babyfoot`.
+
+Secrets GitHub, environnement `production`, dans les deux dépôts : `VPS_SSH_KEY` (clé privée `github-actions-babyfoot`) et `VPS_KNOWN_HOSTS` (`ssh-keyscan vps-93991c4a.vps.ovh.net`).
 
 `git reset --hard` ne touche ni `.env.production` ni `docker/secrets/`, qui ne sont pas versionnés.
 
@@ -129,10 +131,10 @@ Dans l'un ou l'autre dépôt. GitHub Actions (`.github/workflows/deploy-prod.yml
 `BACKUP_PATH` dans `.env.production` doit pointer vers un dossier synchronisé hors de la machine. Restaurer :
 
 ```bash
-docker compose -f docker-compose.prod.yml --env-file .env.production stop php api
-docker compose -f docker-compose.prod.yml --env-file .env.production run --rm backup restore.sh /backups/babyfoot-….dump
-docker compose -f docker-compose.prod.yml --env-file .env.production run --rm --user root backup restore.sh /backups/uploads-….tar.gz
-docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+sudo docker compose -f docker-compose.prod.yml --env-file .env.production stop php api
+sudo docker compose -f docker-compose.prod.yml --env-file .env.production run --rm backup restore.sh /backups/babyfoot-….dump
+sudo docker compose -f docker-compose.prod.yml --env-file .env.production run --rm --user root backup restore.sh /backups/uploads-….tar.gz
+sudo docker compose -f docker-compose.prod.yml --env-file .env.production up -d
 ```
 
 ### Adresse des visiteurs
