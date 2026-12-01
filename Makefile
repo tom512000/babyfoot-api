@@ -2,8 +2,12 @@ COMPOSE = docker compose -f docker-compose.dev.yml
 PHP     = $(COMPOSE) exec php-dev
 CONSOLE = $(PHP) php bin/console
 
+PROD         = docker compose -f docker-compose.prod.yml --env-file .env.production
+PROD_CONSOLE = $(PROD) exec php php bin/console
+
 .DEFAULT_GOAL := help
-.PHONY: help install secrets build up down restart logs bash setup fixtures admin access-code recompute migrate migration cc tests
+.PHONY: help install secrets build up down restart logs bash setup fixtures admin access-code recompute migrate migration cc tests \
+	prod-deploy prod-setup prod-admin prod-access-code prod-logs prod-ps
 
 help: ## Liste des commandes
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -56,3 +60,21 @@ cc: ## Vide le cache
 
 tests: ## Lance les tests
 	$(PHP) php bin/phpunit
+
+prod-deploy: ## [prod] Construit et (re)démarre la stack de production
+	$(PROD) up -d --build --wait
+
+prod-setup: ## [prod] Crée modes, rangs, premier admin et premier code (si absents)
+	$(PROD_CONSOLE) app:setup
+
+prod-admin: ## [prod] Crée un admin : make prod-admin name=alice
+	$(PROD_CONSOLE) app:admin:create $(name)
+
+prod-access-code: ## [prod] Crée un code d'accès : make prod-access-code label="Bureau"
+	$(PROD_CONSOLE) app:access-code:create "$(label)"
+
+prod-logs: ## [prod] Suit les logs
+	$(PROD) logs -f
+
+prod-ps: ## [prod] État des conteneurs
+	$(PROD) ps

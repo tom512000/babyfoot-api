@@ -1,0 +1,119 @@
+name: babyfoot
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: babyfoot
+      POSTGRES_USER: babyfoot_user
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U babyfoot_user -d babyfoot"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    volumes:
+      - pgdata:/var/lib/postgresql
+
+  php:
+    image: babyfoot-php:prod
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.prod
+      target: php
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "postgresql://babyfoot_user@db:5432/babyfoot?serverVersion=18&charset=utf8"
+      DATABASE_PASSWORD_FILE: /run/secrets/db_password
+      APP_SECRET_FILE: /run/secrets/app_secret
+      JWT_PASSPHRASE_FILE: /run/secrets/jwt_passphrase
+      TRUSTED_PROXIES: private_ranges
+      CORS_ALLOW_ORIGIN: "${CORS_ALLOW_ORIGIN:-^$$}"
+      MEMBER_TOKEN_TTL: "${MEMBER_TOKEN_TTL:-2592000}"
+    secrets:
+      - app_secret
+      - db_password
+      - jwt_passphrase
+    volumes:
+      - jwt:/var/www/html/config/jwt
+      - uploads:/var/www/html/public/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    image: babyfoot-api:prod
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.prod
+      target: nginx
+    restart: unless-stopped
+    volumes:
+      - uploads:/var/www/html/public/uploads:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/api"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      php:
+        condition: service_healthy
+
+  web:
+    image: babyfoot-web:prod
+    build:
+      context: ../babyfoot-frontend
+      dockerfile: docker/Dockerfile.prod
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: "${SITE_ADDRESS:-:80}"
+    ports:
+      - "${HTTP_BIND:-127.0.0.1:8095}:80"
+      - "${HTTPS_BIND:-127.0.0.1:8096}:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+
+  backup:
+    image: babyfoot-backup:prod
+    build:
+      context: docker/backup
+    restart: unless-stopped
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: babyfoot
+      POSTGRES_USER: babyfoot_user
+      PGPASSWORD_FILE: /run/secrets/db_password
+      BACKUP_INTERVAL_SECONDS: "${BACKUP_INTERVAL_SECONDS:-86400}"
+      BACKUP_KEEP: "${BACKUP_KEEP:-14}"
+    secrets:
+      - db_password
+    volumes:
+      - uploads:/uploads
+      - "${BACKUP_PATH:-backups}:/backups"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  jwt:
+  uploads:
+  caddy_data:
+  caddy_config:
+  backups:
+
+secrets:
+  app_secret:
+    file: ./docker/secrets/app_secret
+  db_password:
+    file: ./docker/secrets/db_password
+  jwt_passphrase:
+    file: ./docker/secrets/jwt_passphrase
