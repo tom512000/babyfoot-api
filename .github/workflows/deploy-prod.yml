@@ -29,16 +29,7 @@ jobs:
           chmod 600 ~/.ssh/known_hosts
 
       - name: Deploy
-        run: |
-          ssh -o BatchMode=yes -T ubuntu@vps-93991c4a.vps.ovh.net <<'REMOTE'
-          set -euo pipefail
-          cd /opt/apps/babyfoot/babyfoot-api
-          git fetch --prune origin
-          git reset --hard origin/prod
-          docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build --wait
-          docker image prune -f
-          docker compose -f docker-compose.prod.yml --env-file .env.production ps
-          REMOTE
+        run: ssh -o BatchMode=yes -o ConnectTimeout=15 -T ubuntu@vps-93991c4a.vps.ovh.net < /dev/null
 
       - name: Verify production
         run: |
