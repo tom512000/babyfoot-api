@@ -32,11 +32,26 @@ Changer `APP_SECRET` invalide tous les codes d'accès existants.
 
 | Rôle | Connexion | Droits |
 |---|---|---|
-| Anonyme | aucune | lecture : modes, rangs, matchs, joueurs, classements |
-| Membre | `POST /api/auth/code {"code": "..."}` | créer/modifier des joueurs, saisir des matchs, changer un avatar |
-| Admin | `POST /api/auth/login {"username": "...", "password": "..."}` | tout : modes, rangs, règlements, codes, correction et suppression |
+| Anonyme | aucune | lecture : modes, rangs, matchs, joueurs, classements, tournois |
+| Membre | `POST /api/auth/code {"code": "..."}` | créer/modifier des joueurs, saisir des matchs et des manches de tournoi, changer un avatar |
+| Admin | `POST /api/auth/login {"username": "...", "password": "..."}` | tout : modes, rangs, règlements, codes, tournois, correction et suppression |
 
 Le jeton s'envoie dans `Authorization: Bearer <jeton>`. Désactiver un code déconnecte immédiatement les appareils qui l'utilisent.
+
+## Tournois
+
+Formats disponibles : élimination directe (exempts tirés au sort, petite finale en option) et championnat. Poules + phase finale et double élimination sont prévus. Équipes en têtes de série (points actuels), en tirage au sort, ou formées au hasard parmi des participants. Rencontres en 1, 3 ou 5 manches. `countsForRanking: false` fait un tournoi amical, sans effet sur les points.
+
+| Étape | Requête |
+|---|---|
+| Créer (admin) | `POST /api/tournaments {"name", "mode", "format", "teamFormation", "bestOf", "thirdPlaceMatch", "countsForRanking"}` |
+| Équipes (admin, brouillon) | `POST /api/tournament_teams {"tournament", "players": [...]}`, ou `PATCH /api/tournaments/{id} {"participants": [...]}` en formation au hasard |
+| Lancer (admin) | `POST /api/tournaments/{id}/start` |
+| Tableau | `GET /api/tournaments/{id}/bracket` : équipes, rencontres, manches, classement |
+| Saisir une manche (membre) | `POST /api/tournament_matches/{id}/games {"winner": "a"\|"b", "scoreWinners", "scoreLosers"}` |
+| Annuler une rencontre (admin) | `POST /api/tournament_matches/{id}/reset` |
+
+Une manche se corrige par `PATCH /api/game_matches/{id}` (admin), sauf si la correction change le qualifié d'une rencontre dont la suite a déjà été jouée : annuler d'abord la suite.
 
 ## Commandes utiles
 
