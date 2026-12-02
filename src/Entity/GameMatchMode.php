@@ -52,11 +52,11 @@ class GameMatchMode
     #[ORM\Column(type: 'uuid', unique: true)]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]
     #[ORM\CustomIdGenerator(class: UuidGenerator::class)]
-    #[Groups(['mode:read', 'game_match:read', 'player:item'])]
+    #[Groups(['mode:read', 'game_match:read', 'player:item', 'tournament:read'])]
     private ?UuidInterface $id = null;
 
     #[ORM\Column(length: 255)]
-    #[Groups(['mode:read', 'mode:write', 'game_match:read', 'player:item'])]
+    #[Groups(['mode:read', 'mode:write', 'game_match:read', 'player:item', 'tournament:read'])]
     #[Assert\NotBlank(message: 'Le nom du mode est obligatoire.')]
     #[Assert\Length(max: 100)]
     private ?string $name = null;
@@ -76,7 +76,7 @@ class GameMatchMode
     private ?int $totalPlayerNumber = null;
 
     #[ORM\Column]
-    #[Groups(['mode:read', 'mode:write', 'game_match:read'])]
+    #[Groups(['mode:read', 'mode:write', 'game_match:read', 'tournament:read'])]
     #[Assert\NotNull(message: 'Le nombre de joueurs par équipe est obligatoire.')]
     #[Assert\Range(min: 1, max: 4)]
     private ?int $teamPlayerNumber = null;

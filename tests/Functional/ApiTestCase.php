@@ -8,6 +8,7 @@ use App\Entity\GameMatchMode;
 use App\Entity\Player;
 use App\Entity\PlayerStats;
 use App\Entity\Rank;
+use App\Entity\Tournament;
 use App\Entity\User;
 use App\Ranking\StatsUpdater;
 use App\Security\AccessCodeHasher;
@@ -224,6 +225,7 @@ abstract class ApiTestCase extends WebTestCase
             $entity instanceof GameMatch => 'game_matches',
             $entity instanceof Rank => 'ranks',
             $entity instanceof AccessCode => 'access_codes',
+            $entity instanceof Tournament => 'tournaments',
             default => throw new \LogicException('IRI inconnue pour '.$entity::class),
         };
 

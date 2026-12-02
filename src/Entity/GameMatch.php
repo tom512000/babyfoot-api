@@ -11,6 +11,7 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
 use App\Filter\PlayerMatchFilter;
+use App\Filter\TournamentMatchFilter;
 use App\Repository\GameMatchRepository;
 use App\State\GameMatchProcessor;
 use DateTime;
@@ -40,6 +41,12 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
                     schema: ['type' => 'string', 'format' => 'uuid'],
                     filter: new PlayerMatchFilter(),
                     description: 'Matchs d\'un joueur, gagnant ou perdant (UUID).',
+                    constraints: [new Assert\Uuid()],
+                ),
+                'tournament' => new QueryParameter(
+                    schema: ['type' => 'string', 'format' => 'uuid'],
+                    filter: new TournamentMatchFilter(),
+                    description: 'Manches d\'un tournoi (UUID).',
                     constraints: [new Assert\Uuid()],
                 ),
             ],
@@ -102,6 +109,11 @@ class GameMatch
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     #[Groups(['game_match:read', 'game_match:write'])]
     private ?Regulation $regulation = null;
+
+    #[ORM\ManyToOne(inversedBy: 'games')]
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
+    #[Groups(['game_match:read'])]
+    private ?TournamentMatch $tournamentMatch = null;
 
     #[ORM\Column]
     #[Groups(['game_match:read'])]
@@ -275,6 +287,18 @@ class GameMatch
     public function setRegulation(?Regulation $regulation): static
     {
         $this->regulation = $regulation;
+
+        return $this;
+    }
+
+    public function getTournamentMatch(): ?TournamentMatch
+    {
+        return $this->tournamentMatch;
+    }
+
+    public function setTournamentMatch(?TournamentMatch $tournamentMatch): static
+    {
+        $this->tournamentMatch = $tournamentMatch;
 
         return $this;
     }

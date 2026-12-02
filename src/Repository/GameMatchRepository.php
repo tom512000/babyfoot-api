@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\GameMatch;
 use App\Entity\GameMatchMode;
+use App\Entity\Tournament;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -16,7 +17,7 @@ class GameMatchRepository extends ServiceEntityRepository
     }
 
     /**
-     * Matchs d'un mode du plus ancien au plus récent, équipes chargées.
+     * Matchs d'un mode qui comptent pour le classement, du plus ancien au plus récent, équipes chargées.
      *
      * @param GameMatchMode $mode mode concerné
      * @return list<GameMatch>
@@ -27,11 +28,30 @@ class GameMatchRepository extends ServiceEntityRepository
             ->addSelect('w', 'l')
             ->leftJoin('m.winners', 'w')
             ->leftJoin('m.losers', 'l')
+            ->leftJoin('m.tournamentMatch', 'tm')
+            ->leftJoin('tm.tournament', 't')
             ->where('m.mode = :mode')
+            ->andWhere('t.id IS NULL OR t.countsForRanking = true')
             ->setParameter('mode', $mode)
             ->orderBy('m.playedDate', 'ASC')
             ->addOrderBy('m.createdDate', 'ASC')
             ->addOrderBy('m.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Manches d'un tournoi.
+     *
+     * @param Tournament $tournament tournoi
+     * @return list<GameMatch>
+     */
+    public function findForTournament(Tournament $tournament): array
+    {
+        return $this->createQueryBuilder('m')
+            ->innerJoin('m.tournamentMatch', 'tm')
+            ->where('tm.tournament = :tournament')
+            ->setParameter('tournament', $tournament)
             ->getQuery()
             ->getResult();
     }

@@ -8,6 +8,7 @@ use ApiPlatform\State\ProcessorInterface;
 use App\Entity\GameMatchMode;
 use App\Ranking\StatsUpdater;
 use App\Repository\GameMatchRepository;
+use App\Repository\TournamentRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -21,6 +22,7 @@ final class GameMatchModeProcessor implements ProcessorInterface
         private readonly EntityManagerInterface $em,
         private readonly GameMatchRepository $matches,
         private readonly StatsUpdater $stats,
+        private readonly TournamentRepository $tournaments,
     ) {
     }
 
@@ -40,6 +42,9 @@ final class GameMatchModeProcessor implements ProcessorInterface
         if ($operation instanceof DeleteOperationInterface) {
             if ($hasMatches) {
                 throw new ConflictHttpException('Impossible de supprimer un mode qui contient des matchs.');
+            }
+            if ($this->tournaments->countForMode($data) > 0) {
+                throw new ConflictHttpException('Impossible de supprimer un mode utilisé par un tournoi.');
             }
 
             return $this->removeProcessor->process($data, $operation, $uriVariables, $context);

@@ -10,6 +10,7 @@ use App\Entity\GameMatch;
 use App\Entity\GameMatchMode;
 use App\Ranking\StatsUpdater;
 use App\Security\CurrentActor;
+use App\Tournament\TournamentProgress;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -22,6 +23,7 @@ final class GameMatchProcessor implements ProcessorInterface
         private readonly EntityManagerInterface $em,
         private readonly StatsUpdater $stats,
         private readonly CurrentActor $actor,
+        private readonly TournamentProgress $tournaments,
     ) {
     }
 
@@ -50,10 +52,24 @@ final class GameMatchProcessor implements ProcessorInterface
             $data->setCreatedBy($this->actor->describe());
         }
 
-        return $this->em->wrapInTransaction(function () use ($data, $operation, $uriVariables, $context, $modes) {
-            $result = $operation instanceof DeleteOperationInterface
+        $tournamentMatch = $data->getTournamentMatch();
+        $delete = $operation instanceof DeleteOperationInterface;
+        if (null !== $tournamentMatch && !$delete) {
+            $this->tournaments->assertGameFits($tournamentMatch, $data);
+        }
+
+        return $this->em->wrapInTransaction(function () use ($data, $operation, $uriVariables, $context, $modes, $tournamentMatch, $delete) {
+            $result = $delete
                 ? $this->removeProcessor->process($data, $operation, $uriVariables, $context)
                 : $this->persistProcessor->process($data, $operation, $uriVariables, $context);
+
+            if (null !== $tournamentMatch) {
+                if ($delete) {
+                    $tournamentMatch->removeGame($data);
+                }
+                $this->tournaments->refresh($tournamentMatch);
+                $this->em->flush();
+            }
 
             foreach ($modes as $mode) {
                 $this->stats->recomputeMode($mode);

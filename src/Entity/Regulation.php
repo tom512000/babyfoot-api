@@ -37,11 +37,11 @@ class Regulation
     #[ORM\Column(type: 'uuid', unique: true)]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]
     #[ORM\CustomIdGenerator(class: UuidGenerator::class)]
-    #[Groups(['regulation:read', 'game_match:read'])]
+    #[Groups(['regulation:read', 'game_match:read', 'tournament:read'])]
     private ?UuidInterface $id = null;
 
     #[ORM\Column(length: 255)]
-    #[Groups(['regulation:read', 'regulation:write', 'game_match:read'])]
+    #[Groups(['regulation:read', 'regulation:write', 'game_match:read', 'tournament:read'])]
     #[Assert\NotBlank]
     #[Assert\Length(max: 255)]
     private ?string $name = null;
