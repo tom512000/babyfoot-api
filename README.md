@@ -40,11 +40,11 @@ Le jeton s'envoie dans `Authorization: Bearer <jeton>`. Désactiver un code déc
 
 ## Tournois
 
-Formats disponibles : élimination directe (exempts tirés au sort, petite finale en option) et championnat. Poules + phase finale et double élimination sont prévus. Équipes en têtes de série (points actuels), en tirage au sort, ou formées au hasard parmi des participants. Rencontres en 1, 3 ou 5 manches. `countsForRanking: false` fait un tournoi amical, sans effet sur les points.
+Formats disponibles : élimination directe (exempts tirés au sort, petite finale en option), championnat, et poules + phase finale (poules en serpentin, qualifiés croisés : 1er A contre 2e B, places de phase finale remplies dès qu'une poule est terminée). La double élimination est prévue. Équipes en têtes de série (points actuels), en tirage au sort, ou formées au hasard parmi des participants. Rencontres en 1, 3 ou 5 manches. `countsForRanking: false` fait un tournoi amical, sans effet sur les points.
 
 | Étape | Requête |
 |---|---|
-| Créer (admin) | `POST /api/tournaments {"name", "mode", "format", "teamFormation", "bestOf", "thirdPlaceMatch", "countsForRanking"}` |
+| Créer (admin) | `POST /api/tournaments {"name", "mode", "format", "teamFormation", "bestOf", "thirdPlaceMatch", "countsForRanking"}`, plus `"groupCount", "qualifiersPerGroup"` pour les poules |
 | Équipes (admin, brouillon) | `POST /api/tournament_teams {"tournament", "players": [...]}`, ou `PATCH /api/tournaments/{id} {"participants": [...]}` en formation au hasard |
 | Lancer (admin) | `POST /api/tournaments/{id}/start` |
 | Tableau | `GET /api/tournaments/{id}/bracket` : équipes, rencontres, manches, classement |
