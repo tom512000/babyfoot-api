@@ -254,6 +254,12 @@ class TournamentMatch
         $this->loserNextSlot = $slot;
     }
 
+    public function stopFeedingLoser(): void
+    {
+        $this->loserNextMatch = null;
+        $this->loserNextSlot = null;
+    }
+
     public function getStatus(): MatchStatus
     {
         return $this->status;

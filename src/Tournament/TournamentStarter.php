@@ -17,6 +17,7 @@ final class TournamentStarter
         private readonly BracketGenerator $bracket,
         private readonly RoundRobinGenerator $roundRobin,
         private readonly GroupStageGenerator $groups,
+        private readonly DoubleEliminationGenerator $doubleElimination,
         private readonly TournamentProgress $progress,
         private readonly Randomizer $randomizer = new Randomizer(),
     ) {
@@ -64,6 +65,7 @@ final class TournamentStarter
             $matches = match ($format) {
                 TournamentFormat::SingleElimination => $this->bracket->generate($tournament, $teams),
                 TournamentFormat::GroupsKnockout => $this->groups->generate($tournament, $teams),
+                TournamentFormat::DoubleElimination => $this->doubleElimination->generate($tournament, $teams),
                 default => $this->roundRobin->generate($tournament, $teams),
             };
             foreach ($matches as $match) {

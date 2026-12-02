@@ -187,8 +187,14 @@ final class TournamentProgress
      */
     public function propagate(TournamentMatch $match): void
     {
-        $match->getNextMatch()?->place((string) $match->getNextSlot(), $match->getWinner());
-        $match->getLoserNextMatch()?->place((string) $match->getLoserNextSlot(), $match->getLoser());
+        $next = $match->getNextMatch();
+        if (null !== $next) {
+            $this->placeEntry($next, (string) $match->getNextSlot(), $match->getWinner());
+        }
+        $loserNext = $match->getLoserNextMatch();
+        if (null !== $loserNext) {
+            $this->placeEntry($loserNext, (string) $match->getLoserNextSlot(), $match->getLoser());
+        }
     }
 
     /**
@@ -231,6 +237,9 @@ final class TournamentProgress
 
         $final = null;
         foreach ($tournament->getMatches() as $match) {
+            if (MatchStage::GrandFinal === $match->getStage()) {
+                return $match->getWinner();
+            }
             if (MatchStage::Main === $match->getStage() && null === $match->getNextMatch()) {
                 $final = $match;
             }

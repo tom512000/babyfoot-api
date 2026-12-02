@@ -17,8 +17,7 @@ enum TournamentFormat: string
     public function isAvailable(): bool
     {
         return match ($this) {
-            self::SingleElimination, self::RoundRobin, self::GroupsKnockout => true,
-            self::DoubleElimination => false,
+            self::SingleElimination, self::RoundRobin, self::GroupsKnockout, self::DoubleElimination => true,
         };
     }
 }

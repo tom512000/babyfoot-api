@@ -37,9 +37,10 @@ final class BracketGenerator
      *
      * @param Tournament $tournament tournoi
      * @param int $count nombre d'entrants
+     * @param bool $thirdPlace petite finale si le tournoi la demande
      * @return array{matches: list<TournamentMatch>, slots: list<array{0: TournamentMatch, 1: string}>}
      */
-    public function build(Tournament $tournament, int $count): array
+    public function build(Tournament $tournament, int $count, bool $thirdPlace = true): array
     {
         $size = 2;
         while ($size < $count) {
@@ -81,7 +82,7 @@ final class BracketGenerator
 
         $semis = $grid[$rounds - 1] ?? [];
         $hasRealSemis = 2 === \count($semis) && [] === array_filter($semis, static fn (TournamentMatch $match): bool => $match->isBye());
-        if ($tournament->hasThirdPlaceMatch() && $hasRealSemis) {
+        if ($thirdPlace && $tournament->hasThirdPlaceMatch() && $hasRealSemis) {
             $third = new TournamentMatch($tournament, MatchStage::ThirdPlace, $rounds, 0);
             $semis[0]->feedLoserTo($third, 'a');
             $semis[1]->feedLoserTo($third, 'b');

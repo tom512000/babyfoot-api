@@ -128,16 +128,112 @@ final class TournamentTest extends ApiTestCase
         self::assertSame(1, $listBody['totalItems']);
     }
 
-    public function testFormatNotYetAvailableIsRejected(): void
+    /**
+     * Joue toutes les rencontres prêtes jusqu'à la fin du tournoi.
+     *
+     * @param array<string, mixed> $tournament tournoi
+     * @param callable(array<string, mixed>): string $winner côté gagnant de chaque rencontre
+     * @return int nombre de rencontres jouées
+     */
+    private function playAll(array $tournament, callable $winner): int
     {
-        [$status, $body] = $this->request('POST', '/api/tournaments', [
-            'name' => 'Double',
-            'mode' => $this->iri($this->solo),
-            'format' => 'double_elimination',
-        ], $this->adminToken());
+        $played = 0;
+        while (true) {
+            $ready = array_values(array_filter($this->bracket($tournament)['matches'], static fn (array $match): bool => 'ready' === $match['status']));
+            if ([] === $ready) {
+                return $played;
+            }
+            [$status] = $this->play($ready[0], $winner($ready[0]));
+            self::assertSame(201, $status);
+            ++$played;
+        }
+    }
 
-        self::assertSame(422, $status);
-        self::assertSame('Ce format n\'est pas encore disponible.', self::errorOf($body));
+    public function testDoubleEliminationNeedsThreeTeams(): void
+    {
+        $tournament = $this->createTournament(['format' => 'double_elimination']);
+        $this->addSoloTeams($tournament, 2);
+
+        [$status, $body] = $this->start($tournament);
+
+        self::assertSame(409, $status);
+        self::assertSame('La double élimination demande au moins 3 équipes.', self::errorOf($body));
+    }
+
+    public function testDoubleEliminationSendsLosersToTheLosersBracket(): void
+    {
+        $tournament = $this->createTournament(['format' => 'double_elimination', 'thirdPlaceMatch' => true]);
+        $this->addSoloTeams($tournament, 4);
+        [, $bracket] = $this->start($tournament);
+
+        self::assertCount(3, self::stageMatches($bracket, 'main'));
+        self::assertCount(2, self::stageMatches($bracket, 'losers'));
+        self::assertCount(1, self::stageMatches($bracket, 'grand_final'));
+        self::assertCount(0, self::stageMatches($bracket, 'third_place'));
+
+        [$semi, $otherSemi] = self::stageMatches($bracket, 'main', 1);
+        $this->play($semi);
+        $this->play($otherSemi);
+        $losersFirst = self::stageMatches($this->bracket($tournament), 'losers', 1)[0];
+        self::assertSame([$semi['teamB'], $otherSemi['teamB']], [$losersFirst['teamA'], $losersFirst['teamB']]);
+
+        $final = self::stageMatches($this->bracket($tournament), 'main', 2)[0];
+        $this->play($final);
+        $losersFinal = self::stageMatches($this->bracket($tournament), 'losers', 2)[0];
+        self::assertSame($final['teamB'], $losersFinal['teamB']);
+
+        self::assertSame(3, $this->playAll($tournament, static fn (): string => 'a'));
+        $bracket = $this->bracket($tournament);
+        self::assertSame('finished', $bracket['status']);
+        self::assertSame($final['teamA'], $bracket['winner']);
+    }
+
+    public function testLosersBracketWinnerCanTakeTheTitle(): void
+    {
+        $tournament = $this->createTournament(['format' => 'double_elimination']);
+        $this->addSoloTeams($tournament, 4);
+        $this->start($tournament);
+
+        $this->playAll($tournament, static fn (array $match): string => 'grand_final' === $match['stage'] ? 'b' : 'a');
+        $bracket = $this->bracket($tournament);
+        $grandFinal = self::stageMatches($bracket, 'grand_final')[0];
+
+        self::assertSame('finished', $bracket['status']);
+        self::assertSame($grandFinal['teamB'], $bracket['winner']);
+    }
+
+    public function testDoubleEliminationWithByesNeedsTwoLossesPerEliminatedTeam(): void
+    {
+        foreach ([3, 5, 6, 7] as $count) {
+            $tournament = $this->createTournament(['name' => 'Double '.$count, 'format' => 'double_elimination']);
+            for ($index = 1; $index <= $count; ++$index) {
+                $this->addTeam($tournament, [$this->createPlayer('d'.$count.'-'.$index)]);
+            }
+            [$status] = $this->start($tournament);
+            self::assertSame(200, $status);
+
+            $played = $this->playAll($tournament, static fn (): string => 'a');
+            $bracket = $this->bracket($tournament);
+
+            self::assertSame('finished', $bracket['status'], $count.' équipes');
+            self::assertSame(2 * $count - 2, $played, $count.' équipes');
+        }
+    }
+
+    public function testWinnersBracketResultCannotChangeOnceItsLoserPlayed(): void
+    {
+        $tournament = $this->createTournament(['format' => 'double_elimination']);
+        $this->addSoloTeams($tournament, 4);
+        [, $bracket] = $this->start($tournament);
+        [$semi, $otherSemi] = self::stageMatches($bracket, 'main', 1);
+        $this->play($semi);
+        $this->play($otherSemi);
+        $this->play(self::stageMatches($this->bracket($tournament), 'losers', 1)[0]);
+
+        [$status, $body] = $this->request('POST', '/api/tournament_matches/'.$semi['id'].'/reset', null, $this->adminToken());
+
+        self::assertSame(409, $status);
+        self::assertStringContainsString('annulez-la', self::errorOf($body));
     }
 
     public function testTeamsMustMatchTheModeAndNotShareAPlayer(): void
