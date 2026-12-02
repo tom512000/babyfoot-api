@@ -387,6 +387,117 @@ final class TournamentTest extends ApiTestCase
         self::assertSame(0, (int) $this->statsOf($first, $this->solo)?->getMatches());
     }
 
+    /**
+     * @param array<string, mixed> $tournament tournoi
+     * @return void
+     */
+    private function playGroup(array $tournament, int $group): void
+    {
+        foreach (self::stageMatches($this->bracket($tournament), 'group') as $match) {
+            if ($group === $match['group']) {
+                [$status] = $this->play($match);
+                self::assertSame(201, $status);
+            }
+        }
+    }
+
+    public function testGroupsNeedTheirSetup(): void
+    {
+        [$status, $body] = $this->request('POST', '/api/tournaments', [
+            'name' => 'Poules',
+            'mode' => $this->iri($this->solo),
+            'format' => 'groups_knockout',
+        ], $this->adminToken());
+
+        self::assertSame(422, $status);
+        self::assertSame('Indiquez le nombre de poules.', self::errorOf($body));
+    }
+
+    public function testGroupWinnersCrossIntoTheKnockoutUpToTheTitle(): void
+    {
+        $tournament = $this->createTournament(['format' => 'groups_knockout', 'groupCount' => 2, 'qualifiersPerGroup' => 2]);
+        $this->addSoloTeams($tournament, 6);
+        [, $bracket] = $this->start($tournament);
+
+        self::assertCount(6, self::stageMatches($bracket, 'group'));
+        self::assertCount(3, self::stageMatches($bracket, 'main'));
+        self::assertSame(['a' => ['group' => 1, 'rank' => 1], 'b' => ['group' => 2, 'rank' => 2]], self::stageMatches($bracket, 'main', 1)[0]['sources']);
+        self::assertSame([3, 3], array_map(static fn (array $group): int => \count($group['standings']), $bracket['groups']));
+
+        $this->playGroup($tournament, 1);
+        $bracket = $this->bracket($tournament);
+        [$semi, $otherSemi] = self::stageMatches($bracket, 'main', 1);
+        $groupOne = $bracket['groups'][0];
+        self::assertTrue($groupOne['complete']);
+        self::assertSame($groupOne['standings'][0]['team'], $semi['teamA']);
+        self::assertSame($groupOne['standings'][1]['team'], $otherSemi['teamB']);
+        self::assertNull($semi['teamB']);
+
+        $this->playGroup($tournament, 2);
+        $bracket = $this->bracket($tournament);
+        $groupTwo = $bracket['groups'][1];
+        [$semi, $otherSemi] = self::stageMatches($bracket, 'main', 1);
+        self::assertSame($groupTwo['standings'][1]['team'], $semi['teamB']);
+        self::assertSame($groupTwo['standings'][0]['team'], $otherSemi['teamA']);
+
+        $this->play($semi);
+        $this->play($otherSemi);
+        [, $bracket] = $this->play(self::stageMatches($this->bracket($tournament), 'main', 2)[0]);
+
+        self::assertSame('finished', $bracket['status']);
+        self::assertSame($semi['teamA'], $bracket['winner']);
+    }
+
+    public function testGroupResultCannotChangeOnceItsKnockoutMatchIsPlayed(): void
+    {
+        $tournament = $this->createTournament(['format' => 'groups_knockout', 'groupCount' => 2, 'qualifiersPerGroup' => 1]);
+        $this->addSoloTeams($tournament, 4);
+        $this->start($tournament);
+        $this->playGroup($tournament, 1);
+        $this->playGroup($tournament, 2);
+        $bracket = $this->bracket($tournament);
+        $this->play(self::stageMatches($bracket, 'main', 1)[0]);
+        $groupMatch = self::stageMatches($bracket, 'group')[0];
+
+        [$status, $body] = $this->request('POST', '/api/tournament_matches/'.$groupMatch['id'].'/reset', null, $this->adminToken());
+
+        self::assertSame(409, $status);
+        self::assertStringContainsString('phase finale a déjà commencé', self::errorOf($body));
+    }
+
+    public function testQualifiersBeyondAPowerOfTwoGetByesOnceTheirGroupEnds(): void
+    {
+        $tournament = $this->createTournament(['format' => 'groups_knockout', 'groupCount' => 3, 'qualifiersPerGroup' => 2]);
+        $this->addSoloTeams($tournament, 6);
+        [, $bracket] = $this->start($tournament);
+        $byes = array_values(array_filter(self::stageMatches($bracket, 'main', 1), static fn (array $match): bool => 'bye' === $match['status']));
+        self::assertCount(2, $byes);
+        self::assertNull($byes[0]['winner']);
+
+        foreach ([1, 2, 3] as $group) {
+            $this->playGroup($tournament, $group);
+        }
+        $bracket = $this->bracket($tournament);
+        $byes = array_values(array_filter(self::stageMatches($bracket, 'main', 1), static fn (array $match): bool => 'bye' === $match['status']));
+
+        foreach ($byes as $bye) {
+            self::assertNotNull($bye['winner']);
+            $next = array_values(array_filter(self::stageMatches($bracket, 'main', 2), static fn (array $match): bool => $match['id'] === $bye['nextMatch']))[0];
+            self::assertContains($bye['winner'], [$next['teamA'], $next['teamB']]);
+        }
+    }
+
+    public function testGroupsNeedTwoTeamsEach(): void
+    {
+        $tournament = $this->createTournament(['format' => 'groups_knockout', 'groupCount' => 2, 'qualifiersPerGroup' => 1]);
+        $this->addSoloTeams($tournament, 3);
+
+        [$status, $body] = $this->start($tournament);
+
+        self::assertSame(409, $status);
+        self::assertSame('Il faut au moins 4 équipes pour former 2 poules.', self::errorOf($body));
+    }
+
     public function testModeUsedByATournamentCannotBeDeleted(): void
     {
         $this->createTournament();

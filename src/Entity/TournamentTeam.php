@@ -62,6 +62,10 @@ class TournamentTeam
     #[Groups(['team:read', 'tournament:read'])]
     private ?int $seed = null;
 
+    #[ORM\Column(nullable: true)]
+    #[Groups(['team:read'])]
+    private ?int $groupNumber = null;
+
     public function __construct()
     {
         $this->players = new ArrayCollection();
@@ -200,6 +204,18 @@ class TournamentTeam
     public function setSeed(?int $seed): static
     {
         $this->seed = $seed;
+
+        return $this;
+    }
+
+    public function getGroupNumber(): ?int
+    {
+        return $this->groupNumber;
+    }
+
+    public function setGroupNumber(?int $groupNumber): static
+    {
+        $this->groupNumber = $groupNumber;
 
         return $this;
     }

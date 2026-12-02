@@ -9,8 +9,10 @@ use Random\Randomizer;
 
 final class BracketGenerator
 {
-    public function __construct(private readonly Randomizer $randomizer = new Randomizer())
-    {
+    public function __construct(
+        private readonly TournamentProgress $progress,
+        private readonly Randomizer $randomizer = new Randomizer(),
+    ) {
     }
 
     /**
@@ -22,7 +24,23 @@ final class BracketGenerator
      */
     public function generate(Tournament $tournament, array $teams): array
     {
-        $count = \count($teams);
+        ['matches' => $matches, 'slots' => $slots] = $this->build($tournament, \count($teams));
+        foreach ($slots as $index => [$match, $slot]) {
+            $this->progress->placeEntry($match, $slot, $teams[$index]);
+        }
+
+        return $matches;
+    }
+
+    /**
+     * Structure du tableau : rencontres reliées, exempts réservés et emplacements du premier tour par tête de série.
+     *
+     * @param Tournament $tournament tournoi
+     * @param int $count nombre d'entrants
+     * @return array{matches: list<TournamentMatch>, slots: list<array{0: TournamentMatch, 1: string}>}
+     */
+    public function build(Tournament $tournament, int $count): array
+    {
         $size = 2;
         while ($size < $count) {
             $size *= 2;
@@ -50,6 +68,7 @@ final class BracketGenerator
         foreach ($grid[1] as $position => $match) {
             [$seedA, $seedB] = [$seeds[2 * $position], $seeds[2 * $position + 1]];
             if (\in_array($position, $byeMatches, true)) {
+                $match->markBye(null);
                 $slots[] = ['match' => $match, 'slot' => 'a', 'seed' => min($seedA, $seedB)];
                 continue;
             }
@@ -57,18 +76,6 @@ final class BracketGenerator
             $slots[] = ['match' => $match, 'slot' => 'b', 'seed' => $seedB];
         }
         usort($slots, static fn (array $left, array $right): int => $left['seed'] <=> $right['seed']);
-
-        foreach ($slots as $index => $slot) {
-            $slot['match']->place($slot['slot'], $teams[$index]);
-        }
-
-        foreach ($grid[1] as $position => $match) {
-            if (\in_array($position, $byeMatches, true)) {
-                $team = $match->getTeamA();
-                $match->markBye($team);
-                $match->getNextMatch()?->place((string) $match->getNextSlot(), $team);
-            }
-        }
 
         $matches = array_merge(...array_values($grid));
 
@@ -81,7 +88,10 @@ final class BracketGenerator
             $matches[] = $third;
         }
 
-        return $matches;
+        return [
+            'matches' => $matches,
+            'slots' => array_map(static fn (array $slot): array => [$slot['match'], $slot['slot']], $slots),
+        ];
     }
 
     /**

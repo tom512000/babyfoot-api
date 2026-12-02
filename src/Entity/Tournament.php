@@ -190,6 +190,18 @@ class Tournament
                 ->addViolation();
         }
 
+        if (TournamentFormat::GroupsKnockout === $this->format) {
+            if (null === $this->groupCount) {
+                $context->buildViolation('Indiquez le nombre de poules.')->atPath('groupCount')->addViolation();
+            }
+            if (null === $this->qualifiersPerGroup) {
+                $context->buildViolation('Indiquez le nombre de qualifiés par poule.')->atPath('qualifiersPerGroup')->addViolation();
+            }
+            if (null !== $this->groupCount && null !== $this->qualifiersPerGroup && $this->groupCount * $this->qualifiersPerGroup < 2) {
+                $context->buildViolation('La phase finale demande au moins 2 qualifiés.')->atPath('qualifiersPerGroup')->addViolation();
+            }
+        }
+
         foreach ($this->participants as $player) {
             if ($player->isArchived()) {
                 $context->buildViolation('{{ player }} est archivé et ne peut pas participer.')

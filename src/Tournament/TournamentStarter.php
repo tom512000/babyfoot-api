@@ -16,6 +16,7 @@ final class TournamentStarter
         private readonly PlayerStatsRepository $stats,
         private readonly BracketGenerator $bracket,
         private readonly RoundRobinGenerator $roundRobin,
+        private readonly GroupStageGenerator $groups,
         private readonly TournamentProgress $progress,
         private readonly Randomizer $randomizer = new Randomizer(),
     ) {
@@ -62,6 +63,7 @@ final class TournamentStarter
         $this->em->wrapInTransaction(function () use ($tournament, $format, $teams): void {
             $matches = match ($format) {
                 TournamentFormat::SingleElimination => $this->bracket->generate($tournament, $teams),
+                TournamentFormat::GroupsKnockout => $this->groups->generate($tournament, $teams),
                 default => $this->roundRobin->generate($tournament, $teams),
             };
             foreach ($matches as $match) {

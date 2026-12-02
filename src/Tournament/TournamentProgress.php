@@ -78,7 +78,31 @@ final class TournamentProgress
             $this->propagate($match);
         }
 
+        $this->qualifyGroupOf($match);
         $this->conclude($match->getTournament());
+    }
+
+    /**
+     * Place un entrant dans un emplacement du tableau ; un exempt avance d'office.
+     *
+     * @param TournamentMatch $match rencontre
+     * @param string $slot emplacement a ou b
+     * @param TournamentTeam|null $team équipe, null pour libérer l'emplacement
+     * @return void
+     */
+    public function placeEntry(TournamentMatch $match, string $slot, ?TournamentTeam $team): void
+    {
+        if (!$match->isBye()) {
+            $match->place($slot, $team);
+
+            return;
+        }
+
+        if ($team !== $match->getWinner()) {
+            $this->assertFollowingUnplayed($match);
+        }
+        $match->markBye($team);
+        $this->propagate($match);
     }
 
     /**
@@ -100,9 +124,59 @@ final class TournamentProgress
         }
         $match->setWinner(null);
         $this->propagate($match);
+        $this->qualifyGroupOf($match);
         $this->conclude($match->getTournament());
 
         return $games;
+    }
+
+    /**
+     * Place les qualifiés d'une poule terminée dans la phase finale, ou libère leurs places sinon.
+     *
+     * @param TournamentMatch $match rencontre de poule
+     * @return void
+     */
+    private function qualifyGroupOf(TournamentMatch $match): void
+    {
+        $group = $match->getGroupNumber();
+        if (MatchStage::Group !== $match->getStage() || null === $group) {
+            return;
+        }
+
+        $tournament = $match->getTournament();
+        $groupMatches = [];
+        $knockout = [];
+        foreach ($tournament->getMatches() as $candidate) {
+            if (MatchStage::Group === $candidate->getStage() && $group === $candidate->getGroupNumber()) {
+                $groupMatches[] = $candidate;
+            } elseif (MatchStage::Main === $candidate->getStage() && 1 === $candidate->getRound()) {
+                $knockout[] = $candidate;
+            }
+        }
+
+        $complete = [] === array_filter($groupMatches, static fn (TournamentMatch $item): bool => null === $item->getWinner());
+        $ranking = [];
+        if ($complete) {
+            $teams = array_values(array_filter($tournament->getTeams()->toArray(), static fn (TournamentTeam $team): bool => $group === $team->getGroupNumber()));
+            $ranking = array_column($this->standings->compute($teams, $groupMatches), 'team');
+        }
+
+        foreach ($knockout as $entry) {
+            foreach (['a', 'b'] as $slot) {
+                $source = $entry->getSource($slot);
+                if (null === $source || !str_starts_with($source, $group.'-')) {
+                    continue;
+                }
+                $team = $ranking[(int) substr($source, \strlen($group.'-')) - 1] ?? null;
+                if ($team === $entry->teamIn($slot)) {
+                    continue;
+                }
+                if (!$entry->getGames()->isEmpty()) {
+                    throw new ConflictHttpException('La phase finale a déjà commencé pour cette poule : annulez d\'abord la rencontre concernée.');
+                }
+                $this->placeEntry($entry, $slot, $team);
+            }
+        }
     }
 
     /**

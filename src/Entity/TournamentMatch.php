@@ -109,6 +109,16 @@ class TournamentMatch
     #[ORM\Column(length: 1, nullable: true)]
     private ?string $loserNextSlot = null;
 
+    #[ORM\Column(nullable: true)]
+    #[Groups(['tournament_match:read'])]
+    private ?int $groupNumber = null;
+
+    #[ORM\Column(length: 20, nullable: true)]
+    private ?string $sourceA = null;
+
+    #[ORM\Column(length: 20, nullable: true)]
+    private ?string $sourceB = null;
+
     #[ORM\Column(length: 20, enumType: MatchStatus::class)]
     #[Groups(['tournament_match:read'])]
     private MatchStatus $status = MatchStatus::Pending;
@@ -255,17 +265,58 @@ class TournamentMatch
     }
 
     /**
-     * Fait passer d'office l'équipe seule dans son emplacement.
+     * Fait passer d'office l'équipe seule dans son emplacement ; sans équipe, l'exempt est réservé.
      *
-     * @param TournamentTeam $team équipe exempte
+     * @param TournamentTeam|null $team équipe exempte
      * @return void
      */
-    public function markBye(TournamentTeam $team): void
+    public function markBye(?TournamentTeam $team): void
     {
         $this->teamA = $team;
         $this->teamB = null;
         $this->winner = $team;
         $this->status = MatchStatus::Bye;
+    }
+
+    public function getGroupNumber(): ?int
+    {
+        return $this->groupNumber;
+    }
+
+    public function setGroupNumber(?int $groupNumber): void
+    {
+        $this->groupNumber = $groupNumber;
+    }
+
+    /**
+     * Origine d'un emplacement de phase finale, sous la forme « poule-rang ».
+     *
+     * @param string $slot emplacement a ou b
+     * @return string|null
+     */
+    public function getSource(string $slot): ?string
+    {
+        return 'a' === $slot ? $this->sourceA : $this->sourceB;
+    }
+
+    public function setSource(string $slot, ?string $source): void
+    {
+        if ('a' === $slot) {
+            $this->sourceA = $source;
+        } else {
+            $this->sourceB = $source;
+        }
+    }
+
+    /**
+     * Équipe placée dans un emplacement.
+     *
+     * @param string $slot emplacement a ou b
+     * @return TournamentTeam|null
+     */
+    public function teamIn(string $slot): ?TournamentTeam
+    {
+        return 'a' === $slot ? $this->teamA : $this->teamB;
     }
 
     public function isReady(): bool

@@ -25,21 +25,47 @@ final class TournamentBoard
         $matches = array_values($tournament->getMatches()->toArray());
         usort($matches, static fn (TournamentMatch $left, TournamentMatch $right): int => [$left->getStage()->value, $left->getRound(), $left->getPosition()] <=> [$right->getStage()->value, $right->getRound(), $right->getPosition()]);
 
+        $teams = array_values($tournament->getTeams()->toArray());
         $league = array_values(array_filter($matches, static fn (TournamentMatch $match): bool => MatchStage::League === $match->getStage()));
-        $standings = [] === $league ? [] : array_map(
-            static fn (array $row): array => ['team' => (string) $row['team']->getId()] + array_diff_key($row, ['team' => true]),
-            $this->standings->compute(array_values($tournament->getTeams()->toArray()), $league),
-        );
+
+        $groups = [];
+        foreach ($matches as $match) {
+            if (MatchStage::Group === $match->getStage()) {
+                $groups[(int) $match->getGroupNumber()][] = $match;
+            }
+        }
+        ksort($groups);
 
         return [
             'id' => (string) $tournament->getId(),
             'status' => $tournament->getStatus()->value,
             'winner' => null === $tournament->getWinner() ? null : (string) $tournament->getWinner()->getId(),
-            'teams' => array_map($this->team(...), array_values($tournament->getTeams()->toArray())),
+            'teams' => array_map($this->team(...), $teams),
             'participants' => array_map($this->player(...), array_values($tournament->getParticipants()->toArray())),
             'matches' => array_map($this->match(...), $matches),
-            'standings' => $standings,
+            'standings' => [] === $league ? [] : $this->rows($teams, $league),
+            'groups' => array_map(fn (int $number, array $groupMatches): array => [
+                'number' => $number,
+                'qualifiers' => $tournament->getQualifiersPerGroup(),
+                'complete' => [] === array_filter($groupMatches, static fn (TournamentMatch $match): bool => null === $match->getWinner()),
+                'standings' => $this->rows(array_values(array_filter($teams, static fn (TournamentTeam $team): bool => $number === $team->getGroupNumber())), $groupMatches),
+            ], array_keys($groups), array_values($groups)),
         ];
+    }
+
+    /**
+     * Classement sérialisé.
+     *
+     * @param list<TournamentTeam> $teams équipes
+     * @param list<TournamentMatch> $matches rencontres
+     * @return list<array<string, mixed>>
+     */
+    private function rows(array $teams, array $matches): array
+    {
+        return array_map(
+            static fn (array $row): array => ['team' => (string) $row['team']->getId()] + array_diff_key($row, ['team' => true]),
+            $this->standings->compute($teams, $matches),
+        );
     }
 
     /**
@@ -52,6 +78,7 @@ final class TournamentBoard
             'id' => (string) $team->getId(),
             'name' => $team->getName(),
             'seed' => $team->getSeed(),
+            'group' => $team->getGroupNumber(),
             'players' => array_map($this->player(...), array_values($team->getPlayers()->toArray())),
         ];
     }
@@ -95,6 +122,8 @@ final class TournamentBoard
             'stage' => $match->getStage()->value,
             'round' => $match->getRound(),
             'position' => $match->getPosition(),
+            'group' => $match->getGroupNumber(),
+            'sources' => ['a' => self::source($match->getSource('a')), 'b' => self::source($match->getSource('b'))],
             'status' => $match->getStatus()->value,
             'teamA' => null === $teamA ? null : (string) $teamA->getId(),
             'teamB' => null === $match->getTeamB() ? null : (string) $match->getTeamB()->getId(),
@@ -103,6 +132,22 @@ final class TournamentBoard
             'wins' => ['a' => $match->winsOf($teamA), 'b' => $match->winsOf($match->getTeamB())],
             'games' => $games,
         ];
+    }
+
+    /**
+     * Origine « poule-rang » d'un emplacement.
+     *
+     * @param string|null $source origine stockée
+     * @return array{group: int, rank: int}|null
+     */
+    private static function source(?string $source): ?array
+    {
+        if (null === $source) {
+            return null;
+        }
+        [$group, $rank] = array_map('intval', explode('-', $source, 2));
+
+        return ['group' => $group, 'rank' => $rank];
     }
 
     /**
