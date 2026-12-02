@@ -40,7 +40,7 @@ Le jeton s'envoie dans `Authorization: Bearer <jeton>`. Désactiver un code déc
 
 ## Tournois
 
-Formats disponibles : élimination directe (exempts tirés au sort, petite finale en option), championnat, et poules + phase finale (poules en serpentin, qualifiés croisés : 1er A contre 2e B, places de phase finale remplies dès qu'une poule est terminée). La double élimination est prévue. Équipes en têtes de série (points actuels), en tirage au sort, ou formées au hasard parmi des participants. Rencontres en 1, 3 ou 5 manches. `countsForRanking: false` fait un tournoi amical, sans effet sur les points.
+Formats disponibles : élimination directe (exempts tirés au sort, petite finale en option), championnat, et poules + phase finale (poules en serpentin, qualifiés croisés : 1er A contre 2e B, places de phase finale remplies dès qu'une poule est terminée)., et double élimination (tableau principal, tableau des perdants où une deuxième défaite élimine, grande finale en une rencontre ; au moins 3 équipes). Équipes en têtes de série (points actuels), en tirage au sort, ou formées au hasard parmi des participants. Rencontres en 1, 3 ou 5 manches. `countsForRanking: false` fait un tournoi amical, sans effet sur les points.
 
 | Étape | Requête |
 |---|---|
