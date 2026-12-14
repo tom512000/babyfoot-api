@@ -129,6 +129,8 @@ final class TournamentBoard
             'teamB' => null === $match->getTeamB() ? null : (string) $match->getTeamB()->getId(),
             'winner' => null === $match->getWinner() ? null : (string) $match->getWinner()->getId(),
             'nextMatch' => null === $match->getNextMatch() ? null : (string) $match->getNextMatch()->getId(),
+            'nextSlot' => $match->getNextSlot(),
+            'loserNextMatch' => null === $match->getLoserNextMatch() ? null : (string) $match->getLoserNextMatch()->getId(),
             'wins' => ['a' => $match->winsOf($teamA), 'b' => $match->winsOf($match->getTeamB())],
             'games' => $games,
         ];
