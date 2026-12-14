@@ -443,6 +443,63 @@ final class TournamentTest extends ApiTestCase
         self::assertCount(2, $bracket['teams'][0]['players']);
     }
 
+    public function testRandomTeamsCanBeDrawnBeforeTheStartAndAreKept(): void
+    {
+        $duo = $this->createMode('2v2', 2);
+        $players = array_map(fn (string $name): Player => $this->createPlayer($name), ['b1', 'b2', 'b3', 'b4', 'b5', 'b6']);
+        $tournament = $this->createTournament([
+            'teamFormation' => 'random',
+            'participants' => array_map($this->iri(...), $players),
+        ], $duo);
+        $draw = fn (?string $token = null): array => $this->request('POST', '/api/tournaments/'.$tournament['id'].'/draw', null, $token ?? $this->adminToken());
+        $composition = static function (array $bracket): array {
+            $teams = array_map(static function (array $team): string {
+                $ids = array_column($team['players'], 'id');
+                sort($ids);
+
+                return implode(',', $ids);
+            }, $bracket['teams']);
+            sort($teams);
+
+            return $teams;
+        };
+
+        [$member] = $draw($this->memberToken());
+        [$status, $drawn] = $draw();
+        [$again, $redrawn] = $draw();
+        [, $started] = $this->start($tournament);
+        [$late] = $draw();
+
+        self::assertSame(403, $member);
+        self::assertSame(200, $status);
+        self::assertCount(3, $drawn['teams']);
+        self::assertSame(200, $again);
+        self::assertCount(3, $redrawn['teams']);
+        self::assertSame($composition($redrawn), $composition($started));
+        self::assertSame(409, $late);
+    }
+
+    public function testChangingParticipantsClearsTheDrawnTeams(): void
+    {
+        $duo = $this->createMode('2v2', 2);
+        $players = array_map(fn (string $name): Player => $this->createPlayer($name), ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']);
+        $tournament = $this->createTournament([
+            'teamFormation' => 'random',
+            'participants' => array_map($this->iri(...), \array_slice($players, 0, 4)),
+        ], $duo);
+        $this->request('POST', '/api/tournaments/'.$tournament['id'].'/draw', null, $this->adminToken());
+
+        $this->request('PATCH', '/api/tournaments/'.$tournament['id'], ['participants' => array_map($this->iri(...), $players)], $this->adminToken());
+        $cleared = $this->bracket($tournament);
+        [$status, $started] = $this->start($tournament);
+        [$seeded] = $this->request('POST', '/api/tournaments/'.$this->createTournament()['id'].'/draw', null, $this->adminToken());
+
+        self::assertCount(0, $cleared['teams']);
+        self::assertSame(200, $status);
+        self::assertCount(3, $started['teams']);
+        self::assertSame(409, $seeded);
+    }
+
     public function testStartedTournamentLocksItsSetup(): void
     {
         $tournament = $this->createTournament();

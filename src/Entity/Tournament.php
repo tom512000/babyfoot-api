@@ -10,6 +10,7 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
 use App\Controller\TournamentBracketController;
+use App\Controller\TournamentDrawController;
 use App\Controller\TournamentStartController;
 use App\Repository\TournamentRepository;
 use App\State\TournamentProcessor;
@@ -56,6 +57,20 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
                 description: 'Forme les équipes si besoin, génère les rencontres et renvoie le tableau.',
             ),
             name: 'tournament_start',
+        ),
+        new Post(
+            uriTemplate: '/tournaments/{id}/draw',
+            controller: TournamentDrawController::class,
+            security: "is_granted('ROLE_ADMIN')",
+            read: true,
+            deserialize: false,
+            validate: false,
+            write: false,
+            openapi: new OpenApiOperation(
+                summary: 'Tirer les équipes au sort',
+                description: 'En formation « Équipes au hasard », forme les équipes à partir des participants avant le lancement. Peut être relancé.',
+            ),
+            name: 'tournament_draw',
         ),
         new Patch(security: "is_granted('ROLE_ADMIN')", processor: TournamentProcessor::class),
         new Delete(security: "is_granted('ROLE_ADMIN')", processor: TournamentProcessor::class),

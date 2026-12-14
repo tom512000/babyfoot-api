@@ -7,6 +7,7 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Tournament;
 use App\Ranking\StatsUpdater;
+use App\Tournament\TeamFormation;
 use App\Repository\GameMatchRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\PersistentCollection;
@@ -69,6 +70,14 @@ final class TournamentProcessor implements ProcessorInterface
                 throw new ConflictHttpException('Le tournoi a commencé : seuls le nom, la description et la prise en compte dans le classement peuvent changer.');
             }
             $rankingChanged = $previous->countsForRanking() !== $data->countsForRanking();
+        }
+        if ($previous instanceof Tournament && $data->isDraft() && TeamFormation::Random === $data->getTeamFormation()) {
+            $participants = $data->getParticipants();
+            if (TeamFormation::Random !== $previous->getTeamFormation() || ($participants instanceof PersistentCollection && $participants->isDirty())) {
+                foreach ($data->getTeams()->toArray() as $team) {
+                    $data->getTeams()->removeElement($team);
+                }
+            }
         }
 
         return $this->em->wrapInTransaction(function () use ($data, $operation, $uriVariables, $context, $rankingChanged) {

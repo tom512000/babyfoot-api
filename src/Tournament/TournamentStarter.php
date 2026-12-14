@@ -39,8 +39,8 @@ final class TournamentStarter
             throw new ConflictHttpException('Ce format n\'est pas encore disponible.');
         }
 
-        if (TeamFormation::Random === $tournament->getTeamFormation()) {
-            $this->drawTeams($tournament);
+        if (TeamFormation::Random === $tournament->getTeamFormation() && !self::teamsCoverParticipants($tournament)) {
+            $this->formTeams($tournament);
         }
 
         $teams = array_values($tournament->getTeams()->toArray());
@@ -78,12 +78,58 @@ final class TournamentStarter
     }
 
     /**
+     * Tire les équipes au sort avant le lancement, pour les montrer et les retirer si besoin.
+     *
+     * @param Tournament $tournament tournoi en brouillon, en formation au hasard
+     * @return void
+     */
+    public function drawTeams(Tournament $tournament): void
+    {
+        if (!$tournament->isDraft()) {
+            throw new ConflictHttpException('Ce tournoi a déjà été lancé.');
+        }
+        if (TeamFormation::Random !== $tournament->getTeamFormation()) {
+            throw new ConflictHttpException('Seule la formation « Équipes au hasard » tire les équipes au sort.');
+        }
+
+        $this->em->wrapInTransaction(function () use ($tournament): void {
+            $this->formTeams($tournament);
+            $this->em->flush();
+        });
+    }
+
+    /**
+     * Les équipes déjà tirées regroupent-elles exactement les participants ?
+     *
+     * @param Tournament $tournament tournoi
+     * @return bool
+     */
+    private static function teamsCoverParticipants(Tournament $tournament): bool
+    {
+        $participants = [];
+        foreach ($tournament->getParticipants() as $player) {
+            $participants[(string) $player->getId()] = true;
+        }
+        $members = [];
+        foreach ($tournament->getTeams() as $team) {
+            foreach ($team->getPlayers() as $player) {
+                $members[] = (string) $player->getId();
+            }
+        }
+        sort($members);
+        $expected = array_keys($participants);
+        sort($expected);
+
+        return [] !== $members && $members === $expected;
+    }
+
+    /**
      * Forme les équipes au hasard à partir des participants.
      *
      * @param Tournament $tournament tournoi
      * @return void
      */
-    private function drawTeams(Tournament $tournament): void
+    private function formTeams(Tournament $tournament): void
     {
         $size = max(1, (int) $tournament->getMode()?->getTeamPlayerNumber());
         $players = array_values($tournament->getParticipants()->toArray());
