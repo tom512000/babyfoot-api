@@ -46,6 +46,7 @@ Formats disponibles : élimination directe (exempts tirés au sort, petite final
 |---|---|
 | Créer (admin) | `POST /api/tournaments {"name", "mode", "format", "teamFormation", "bestOf", "thirdPlaceMatch", "countsForRanking"}`, plus `"groupCount", "qualifiersPerGroup"` pour les poules |
 | Équipes (admin, brouillon) | `POST /api/tournament_teams {"tournament", "players": [...]}`, ou `PATCH /api/tournaments/{id} {"participants": [...]}` en formation au hasard |
+| Tirer les équipes (admin, brouillon, équipes au hasard) | `POST /api/tournaments/{id}/draw` : refaisable ; le lancement garde le dernier tirage, effacé si les participants changent |
 | Lancer (admin) | `POST /api/tournaments/{id}/start` |
 | Tableau | `GET /api/tournaments/{id}/bracket` : équipes, rencontres, manches, classement |
 | Saisir une manche (membre) | `POST /api/tournament_matches/{id}/games {"winner": "a"\|"b", "scoreWinners", "scoreLosers"}` |
